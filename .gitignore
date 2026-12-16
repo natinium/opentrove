@@ -21,7 +21,11 @@ test-results/
 # Vercel
 .vercel/
 
+# Husky runtime
+.husky/_/
+
 # OS / Editor
 .DS_Store
 Thumbs.db
 *.log
+.neon

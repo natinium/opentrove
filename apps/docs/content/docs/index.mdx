@@ -1,0 +1,87 @@
+---
+title: Introduction to opentrove
+description: What opentrove is, how the monorepo fits together, and how to run it locally.
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+
+Welcome to **opentrove** — open-source local commerce, refined.
+
+opentrove is a modular, plugin-driven peer-to-peer classifieds platform. This
+documentation portal covers the full platform: the storefront app, the REST API
+and typed SDK, the dual-role MCP server, agent skills, and the admin control
+plane.
+
+## The monorepo at a glance
+
+opentrove lives in a single pnpm + Turborepo monorepo:
+
+| Path | Package | Purpose |
+| --- | --- | --- |
+| `apps/web` | — | Storefront (Next.js 16, App Router, Turbopack) |
+| `apps/docs` | — | This documentation portal (Fumadocs) |
+| `packages/core` | `@opentrove/core` | Declarative `defineOpenTrove` config, plugin + trust engines |
+| `packages/db` | `@opentrove/db` | Neon Postgres + Drizzle ORM data layer |
+| `packages/client` | `@opentrove/client` | Typed SDK for the REST API v1 |
+| `packages/mcp` | `@opentrove/mcp` | Dual-role MCP server (Buyers/Sellers + Admin Ops) |
+| `skills/` | — | Agent skills following the open agentskills.io standard |
+
+## Quick start
+
+Pick your tool of choice. pnpm is the canonical package manager used by CI.
+
+<Tabs items={["pnpm", "npm", "bun", "docker"]}>
+  <Tab value="pnpm">
+    ```bash
+    git clone https://github.com/natinium/opentrove.git
+    cd opentrove
+    pnpm install
+    pnpm dev
+    ```
+
+    The storefront starts on `http://localhost:3000` and the docs portal on
+    `http://localhost:3001`.
+  </Tab>
+  <Tab value="npm">
+    ```bash
+    git clone https://github.com/natinium/opentrove.git
+    cd opentrove
+    npm install
+    npm run dev
+    ```
+
+    Note: the repository ships a `pnpm-lock.yaml`; npm installs will not be
+    locked against it, so pnpm is recommended for reproducible installs.
+  </Tab>
+  <Tab value="bun">
+    ```bash
+    git clone https://github.com/natinium/opentrove.git
+    cd opentrove
+    bun install
+    bun run dev
+    ```
+
+    Note: bun is not covered by CI; use it for local experimentation.
+  </Tab>
+  <Tab value="docker">
+    ```bash
+    # Docker support is planned for a later phase of the roadmap.
+    # For now, use one of the package-manager options above.
+    ```
+  </Tab>
+</Tabs>
+
+## Useful commands
+
+All commands run from the repository root:
+
+- `pnpm build` — build every workspace (Turborepo)
+- `pnpm typecheck` — strict TypeScript checks across the monorepo
+- `pnpm lint:ci` — Biome lint + format checks (CI mode)
+- `pnpm test` — run the full Vitest suite
+
+## What's next?
+
+The platform ships in phases. Phase 1 (this one) covers the monorepo
+bootstrap, design tokens, tooling, and CI/CD. Follow the roadmap in the
+repository README for everything that lands next.
