@@ -1,0 +1,132 @@
+/**
+ * Authentication & identity schema.
+ *
+ * Better Auth v1 core tables (`user`, `session`, `account`, `verification`)
+ * plus the API key table used by the Better Auth `apiKey()` plugin, so
+ * Phase 3 cookie/bearer/API-key auth works out of the box. OpenTrove
+ * marketplace extensions (handle, KYC, trust, moderation) live on `user`.
+ */
+import {
+  boolean,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  varchar,
+} from "drizzle-orm/pg-core";
+
+/** Seller verification states used by the trust engine. */
+export const kycStatusEnum = pgEnum("kyc_status", ["unverified", "pending", "verified"] as const);
+
+/**
+ * Better Auth `user` model with OpenTrove marketplace extensions.
+ * Column names stay snake_case; Better Auth maps them via the Drizzle adapter.
+ */
+export const user = pgTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  // --- OpenTrove extensions ---
+  handle: varchar("handle", { length: 40 }).notNull().unique(),
+  phone: varchar("phone", { length: 32 }),
+  locationCity: varchar("location_city", { length: 80 }),
+  bio: text("bio"),
+  kycStatus: kycStatusEnum("kyc_status").notNull().default("unverified"),
+  trustScore: integer("trust_score").notNull().default(80),
+  rating: numeric("rating", { precision: 3, scale: 2 }).notNull().default("5.00"),
+  reviewsCount: integer("reviews_count").notNull().default(0),
+  avatarBg: varchar("avatar_bg", { length: 40 }).notNull().default("bg-[#010094]"),
+  role: varchar("role", { length: 20 }).notNull().default("user"),
+  banned: boolean("banned").notNull().default(false),
+  banReason: text("ban_reason"),
+  banExpires: timestamp("ban_expires"),
+});
+
+/** Better Auth `session` model (with admin impersonation support). */
+export const session = pgTable("session", {
+  id: text("id").primaryKey(),
+  expiresAt: timestamp("expires_at").notNull(),
+  token: text("token").notNull().unique(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  impersonatedBy: text("impersonated_by"),
+});
+
+/** Better Auth `account` model (credentials + OAuth links). */
+export const account = pgTable("account", {
+  id: text("id").primaryKey(),
+  accountId: text("account_id").notNull(),
+  providerId: text("provider_id").notNull(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  accessToken: text("access_token"),
+  refreshToken: text("refresh_token"),
+  idToken: text("id_token"),
+  accessTokenExpiresAt: timestamp("access_token_expires_at"),
+  refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
+  scope: text("scope"),
+  password: text("password"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+/** Better Auth `verification` model (email codes, reset tokens). */
+export const verification = pgTable("verification", {
+  id: text("id").primaryKey(),
+  identifier: text("identifier").notNull(),
+  value: text("value").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+/** Better Auth `apiKey()` plugin model — serves both users and admins. */
+export const apikey = pgTable("apikey", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  start: text("start").notNull(),
+  prefix: text("prefix").notNull(),
+  key: text("key").notNull().unique(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  refillInterval: integer("refill_interval"),
+  refillAmount: integer("refill_amount"),
+  lastRefillAt: timestamp("last_refill_at"),
+  enabled: boolean("enabled").notNull().default(true),
+  rateLimitEnabled: boolean("rate_limit_enabled").notNull().default(true),
+  rateLimitTimeWindow: integer("rate_limit_time_window"),
+  rateLimitMax: integer("rate_limit_max"),
+  requestCount: integer("request_count").notNull().default(0),
+  remaining: integer("remaining"),
+  lastRequest: timestamp("last_request"),
+  expiresAt: timestamp("expires_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  permissions: jsonb("permissions"),
+  metadata: jsonb("metadata"),
+});
+
+export type User = typeof user.$inferSelect;
+export type NewUser = typeof user.$inferInsert;
+export type Session = typeof session.$inferSelect;
+export type NewSession = typeof session.$inferInsert;
+export type Account = typeof account.$inferSelect;
+export type NewAccount = typeof account.$inferInsert;
+export type Verification = typeof verification.$inferSelect;
+export type NewVerification = typeof verification.$inferInsert;
+export type ApiKey = typeof apikey.$inferSelect;
+export type NewApiKey = typeof apikey.$inferInsert;
