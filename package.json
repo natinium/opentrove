@@ -35,5 +35,9 @@
     "turbo": "^2.11.14",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.22",
+    "@neon/env": "^2.1.25"
   }
 }
