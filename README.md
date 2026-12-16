@@ -42,8 +42,8 @@ skills — engineered in one pnpm + Turborepo monorepo.
 | ----------------- | ------------------- | ----------------------------------------------------------------------------------- |
 | `apps/web`        | `web`               | Storefront — Next.js 16 (App Router, Turbopack), shadcn/ui, OpenTrove tokens        |
 | `apps/docs`       | `docs`              | Documentation portal — Next.js 16 + Fumadocs with OpenTrove theming                 |
-| `packages/core`   | `@opentrove/core`   | Declarative `defineOpenTrove` config, brand tokens, plugin + trust engine contracts |
-| `packages/db`     | `@opentrove/db`     | Neon Postgres + Drizzle data layer (Phase 2)                                        |
+| `packages/core`   | `@opentrove/core`   | Declarative config, plugin & trust engine, hybrid search, currency, storage        |
+| `packages/db`     | `@opentrove/db`     | Neon Postgres 18 + Drizzle, `tsvector` + `pg_trgm`, Better Auth-compatible schema  |
 | `packages/client` | `@opentrove/client` | Typed SDK for REST API v1 (Phase 3)                                                 |
 | `packages/mcp`    | `@opentrove/mcp`    | Dual-role MCP server: Buyers/Sellers + Admin Ops (Phase 6)                          |
 | `skills/`         | —                   | Agent skills: `opentrove-user`, `opentrove-admin`, `opentrove-plugin-dev`           |
@@ -83,6 +83,28 @@ pnpm test         # full Vitest suite
 
 See the docs portal's [Introduction](apps/docs/content/docs/index.mdx) for
 package-manager alternatives (`npm`, `bun`) and Docker plans.
+
+## Database (Neon Postgres)
+
+Local development runs against the Neon `dev` branch — the `production`
+branch stays untouched until release. Pull credentials once with the Neon
+CLI (`neon env pull --branch dev --file .env.local`), then:
+
+```bash
+pnpm --filter @opentrove/db db:generate   # generate migration SQL from Drizzle schema
+pnpm --filter @opentrove/db db:migrate    # apply migrations (unpooled connection)
+pnpm --filter @opentrove/db db:seed       # idempotent prototype dataset (run twice, no dupes)
+pnpm --filter @opentrove/db db:studio     # browse data with Drizzle Studio
+```
+
+The seed loads the Deep Nebula prototype dataset: 7 users (admin + 6 demo
+sellers), 6 categories with dynamic attribute schemas, 5 locations, 12
+listings (`AD-4821` … `AD-4777`, including pending and flagged scam items),
+conversations, reports, transactions, webhooks, and audit logs.
+
+Integration tests self-skip when `DATABASE_URL` is absent (CI); locally they
+run for real against the `dev` branch — including `pg_trgm` typo-tolerant
+search ("Makbook" finds the MacBook) and JSONB attribute filters.
 
 ## Deployment
 
