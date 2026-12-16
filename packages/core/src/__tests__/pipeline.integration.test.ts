@@ -32,7 +32,6 @@ import {
  * real webhook delivery + signature verification, moderation flows,
  * and announcement endpoints / MCP tools.
  */
-const db: OpenTroveDatabase = getDb();
 const integration = describe.skipIf(!process.env.DATABASE_URL);
 
 interface CapturedDelivery {
@@ -42,6 +41,7 @@ interface CapturedDelivery {
 }
 
 integration("plugin pipeline", () => {
+  const db: OpenTroveDatabase = getDb();
   let server: Server;
   let webhookUrl = "";
   const deliveries: CapturedDelivery[] = [];

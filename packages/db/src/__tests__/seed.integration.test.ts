@@ -22,7 +22,6 @@ import { ensureDatabaseReady } from "../test-setup";
  * table-wide, so sibling integration suites running in parallel workers
  * never skew the assertions.
  */
-const db: OpenTroveDatabase = getDb();
 const integration = describe.skipIf(!process.env.DATABASE_URL);
 
 const SEEDED_LISTING_IDS = [
@@ -50,7 +49,7 @@ const SEEDED_USER_EMAILS = [
   "nova@opentrove.dev",
 ];
 
-async function countSeedListings(): Promise<number> {
+async function countSeedListings(db: OpenTroveDatabase): Promise<number> {
   const rows = await db
     .select({ id: listings.id })
     .from(listings)
@@ -58,7 +57,7 @@ async function countSeedListings(): Promise<number> {
   return rows.length;
 }
 
-async function countSeedUsers(): Promise<number> {
+async function countSeedUsers(db: OpenTroveDatabase): Promise<number> {
   const rows = await db
     .select({ id: user.id })
     .from(user)
@@ -67,6 +66,7 @@ async function countSeedUsers(): Promise<number> {
 }
 
 integration("Neon dev branch migration + seed", () => {
+  const db: OpenTroveDatabase = getDb();
   beforeAll(async () => {
     await ensureDatabaseReady(db);
   });
@@ -78,8 +78,8 @@ integration("Neon dev branch migration + seed", () => {
   });
 
   it("seeds the full prototype dataset (all 12 listings, 7 users, 6 categories)", async () => {
-    expect(await countSeedListings()).toBe(12);
-    expect(await countSeedUsers()).toBe(7);
+    expect(await countSeedListings(db)).toBe(12);
+    expect(await countSeedUsers(db)).toBe(7);
 
     const seededCategories = await db
       .select({ id: categories.id })
@@ -113,12 +113,12 @@ integration("Neon dev branch migration + seed", () => {
   });
 
   it("is idempotent — re-running the seed changes no seed-scoped row counts", async () => {
-    const listingsBefore = await countSeedListings();
-    const usersBefore = await countSeedUsers();
+    const listingsBefore = await countSeedListings(db);
+    const usersBefore = await countSeedUsers(db);
     await seedOpenTrove(db);
     await seedOpenTrove(db);
-    expect(await countSeedListings()).toBe(listingsBefore);
-    expect(await countSeedUsers()).toBe(usersBefore);
+    expect(await countSeedListings(db)).toBe(listingsBefore);
+    expect(await countSeedUsers(db)).toBe(usersBefore);
   });
 
   it("creates the pg_trgm extension and the hybrid-search indexes", async () => {

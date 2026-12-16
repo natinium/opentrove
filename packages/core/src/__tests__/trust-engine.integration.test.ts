@@ -15,7 +15,6 @@ import { defineOpenTroveConfig, trustEnginePlugin, webhooksPlugin } from "../ind
  * scam listings get flagged, duplicates similarity-flagged, and clean
  * listings from KYC-verified sellers get approved.
  */
-const db: OpenTroveDatabase = getDb();
 const integration = describe.skipIf(!process.env.DATABASE_URL);
 
 /** Titles created by this suite; deleted up front so reruns stay deterministic. */
@@ -29,6 +28,7 @@ const FIXTURE_TITLES = [
 ];
 
 integration("trustEnginePlugin", () => {
+  const db: OpenTroveDatabase = getDb();
   beforeAll(async () => {
     await ensureDatabaseReady(db);
     // Clean fixtures from previous runs — but never the four-digit seed

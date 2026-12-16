@@ -10,10 +10,10 @@ import { defineOpenTroveConfig, searchListings } from "../index";
  * (keyset) pagination. Assertions are tolerant of listings concurrently
  * created by sibling integration suites.
  */
-const db: OpenTroveDatabase = getDb();
 const integration = describe.skipIf(!process.env.DATABASE_URL);
 
 integration("hybrid search (tsvector + pg_trgm + JSONB)", () => {
+  const db: OpenTroveDatabase = getDb();
   beforeAll(async () => {
     await ensureDatabaseReady(db);
   });
