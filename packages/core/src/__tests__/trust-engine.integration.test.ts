@@ -1,10 +1,4 @@
-import {
-  categories,
-  ensureDatabaseReady,
-  getDb,
-  listings,
-  type OpenTroveDatabase,
-} from "@opentrove/db";
+import { categories, db, ensureDatabaseReady, listings } from "@opentrove/db";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -28,7 +22,6 @@ const FIXTURE_TITLES = [
 ];
 
 integration("trustEnginePlugin", () => {
-  const db: OpenTroveDatabase = getDb();
   beforeAll(async () => {
     await ensureDatabaseReady(db);
     // Clean fixtures from previous runs — but never the four-digit seed

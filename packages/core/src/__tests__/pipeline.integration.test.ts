@@ -2,8 +2,8 @@ import { createHmac } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import {
   categories,
+  db,
   ensureDatabaseReady,
-  getDb,
   type Listing,
   listings,
   type OpenTroveDatabase,
@@ -41,7 +41,6 @@ interface CapturedDelivery {
 }
 
 integration("plugin pipeline", () => {
-  const db: OpenTroveDatabase = getDb();
   let server: Server;
   let webhookUrl = "";
   const deliveries: CapturedDelivery[] = [];

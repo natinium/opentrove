@@ -4,8 +4,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import {
   categories,
   checkDbHealth,
+  db,
   favorites,
-  getDb,
   listings,
   type OpenTroveDatabase,
   seedOpenTrove,
@@ -66,7 +66,6 @@ async function countSeedUsers(db: OpenTroveDatabase): Promise<number> {
 }
 
 integration("Neon dev branch migration + seed", () => {
-  const db: OpenTroveDatabase = getDb();
   beforeAll(async () => {
     await ensureDatabaseReady(db);
   });

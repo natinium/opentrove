@@ -1,4 +1,4 @@
-import { ensureDatabaseReady, getDb, type OpenTroveDatabase } from "@opentrove/db";
+import { db, ensureDatabaseReady } from "@opentrove/db";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { defineOpenTroveConfig, searchListings } from "../index";
@@ -13,7 +13,6 @@ import { defineOpenTroveConfig, searchListings } from "../index";
 const integration = describe.skipIf(!process.env.DATABASE_URL);
 
 integration("hybrid search (tsvector + pg_trgm + JSONB)", () => {
-  const db: OpenTroveDatabase = getDb();
   beforeAll(async () => {
     await ensureDatabaseReady(db);
   });
