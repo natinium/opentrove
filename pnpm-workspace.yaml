@@ -1,0 +1,7 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+minimumReleaseAgeExclude:
+  - fumadocs-core@17.0.1
+  - fumadocs-mdx@16.1.4
+  - fumadocs-ui@17.0.1
