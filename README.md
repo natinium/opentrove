@@ -38,16 +38,16 @@ skills — engineered in one pnpm + Turborepo monorepo.
 
 ## Monorepo map
 
-| Path              | Package             | Purpose                                                                             |
-| ----------------- | ------------------- | ----------------------------------------------------------------------------------- |
-| `apps/web`        | `web`               | Storefront — Next.js 16 (App Router, Turbopack), shadcn/ui, OpenTrove tokens        |
-| `apps/docs`       | `docs`              | Documentation portal — Next.js 16 + Fumadocs with OpenTrove theming                 |
-| `packages/core`   | `@opentrove/core`   | Declarative config, plugin & trust engine, hybrid search, currency, storage        |
-| `packages/db`     | `@opentrove/db`     | Neon Postgres 18 + Drizzle, `tsvector` + `pg_trgm`, Better Auth-compatible schema  |
-| `packages/client` | `@opentrove/client` | Typed SDK for REST API v1 (Phase 3)                                                 |
-| `packages/mcp`    | `@opentrove/mcp`    | Dual-role MCP server: Buyers/Sellers + Admin Ops (Phase 6)                          |
-| `skills/`         | —                   | Agent skills: `opentrove-user`, `opentrove-admin`, `opentrove-plugin-dev`           |
-| `assets/`         | —                   | Brand assets: faceted gem logo and README banner                                    |
+| Path              | Package             | Purpose                                                                           |
+| ----------------- | ------------------- | --------------------------------------------------------------------------------- |
+| `apps/web`        | `web`               | Storefront — Next.js 16 (App Router, Turbopack), shadcn/ui, OpenTrove tokens      |
+| `apps/docs`       | `docs`              | Documentation portal — Next.js 16 + Fumadocs with OpenTrove theming               |
+| `packages/core`   | `@opentrove/core`   | Declarative config, plugin & trust engine, hybrid search, currency, storage       |
+| `packages/db`     | `@opentrove/db`     | Neon Postgres 18 + Drizzle, `tsvector` + `pg_trgm`, Better Auth-compatible schema |
+| `packages/client` | `@opentrove/client` | Typed SDK for REST API v1 (Phase 3)                                               |
+| `packages/mcp`    | `@opentrove/mcp`    | Dual-role MCP server: Buyers/Sellers + Admin Ops (Phase 6)                        |
+| `skills/`         | —                   | Agent skills: `opentrove-user`, `opentrove-admin`, `opentrove-plugin-dev`         |
+| `assets/`         | —                   | Brand assets: faceted gem logo and README banner                                  |
 
 ## Tech stack
 
