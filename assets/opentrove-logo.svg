@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="opentrove">
+  <defs>
+    <linearGradient id="gem-table" x1="26" y1="12" x2="42" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C7D2FE"/>
+      <stop offset="100%" stop-color="#8B93F8"/>
+    </linearGradient>
+    <linearGradient id="gem-crown-l" x1="10" y1="28" x2="30" y2="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#7548D2"/>
+    </linearGradient>
+    <linearGradient id="gem-crown-r" x1="34" y1="12" x2="54" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7548D2"/>
+      <stop offset="100%" stop-color="#261598"/>
+    </linearGradient>
+    <linearGradient id="gem-bezel" x1="32" y1="19" x2="32" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#261598"/>
+      <stop offset="100%" stop-color="#010094"/>
+    </linearGradient>
+    <linearGradient id="gem-pav-l" x1="10" y1="28" x2="32" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#261598"/>
+    </linearGradient>
+    <linearGradient id="gem-pav-c" x1="32" y1="28" x2="32" y2="57" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#261598"/>
+      <stop offset="55%" stop-color="#010094"/>
+      <stop offset="100%" stop-color="#000008"/>
+    </linearGradient>
+    <linearGradient id="gem-pav-r" x1="54" y1="28" x2="32" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1E8F"/>
+      <stop offset="100%" stop-color="#010094"/>
+    </linearGradient>
+  </defs>
+
+  <polygon points="26,12 38,12 42,19 22,19" fill="url(#gem-table)"/>
+  <polygon points="26,12 22,19 10,28" fill="url(#gem-crown-l)"/>
+  <polygon points="38,12 42,19 54,28" fill="url(#gem-crown-r)"/>
+  <polygon points="22,19 42,19 54,28 10,28" fill="url(#gem-bezel)"/>
+  <polygon points="10,28 23,28 32,56" fill="url(#gem-pav-l)"/>
+  <polygon points="23,28 41,28 32,56" fill="url(#gem-pav-c)"/>
+  <polygon points="41,28 54,28 32,56" fill="url(#gem-pav-r)"/>
+
+  <g stroke="#000008" stroke-opacity="0.22" stroke-width="0.7" stroke-linejoin="round">
+    <polygon points="26,12 38,12 42,19 22,19" fill="none"/>
+    <polygon points="26,12 22,19 10,28" fill="none"/>
+    <polygon points="38,12 42,19 54,28" fill="none"/>
+    <polygon points="22,19 42,19 54,28 10,28" fill="none"/>
+    <polygon points="10,28 23,28 32,56" fill="none"/>
+    <polygon points="23,28 41,28 32,56" fill="none"/>
+    <polygon points="41,28 54,28 32,56" fill="none"/>
+  </g>
+
+  <path d="M53 8.5 L54 11 L56.5 12 L54 13 L53 15.5 L52 13 L49.5 12 L52 11 Z" fill="#C7D2FE" opacity="0.9"/>
+  <path d="M13.5 3.5 L14.1 5.2 L15.8 5.8 L14.1 6.4 L13.5 8.1 L12.9 6.4 L11.2 5.8 L12.9 5.2 Z" fill="#C7D2FE" opacity="0.7"/>
+</svg>
