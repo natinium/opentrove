@@ -16,6 +16,11 @@ skills — engineered in one pnpm + Turborepo monorepo.
 [![Node](https://img.shields.io/badge/node-%3E%3D20.9-010094.svg)](package.json)
 [![pnpm](https://img.shields.io/badge/pnpm-workspace-261598.svg)](pnpm-workspace.yaml)
 
+## Live
+
+- Storefront: <https://opentrove-web.vercel.app>
+- Docs portal: <https://opentrove-docs.vercel.app>
+
 ## Highlights
 
 - **Deep Nebula + Royal Cobalt design system** — a full shadcn/ui CSS token

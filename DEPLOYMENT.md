@@ -28,10 +28,10 @@ Vercel projects (see the table below) — never to the workflow file.
 
 Both projects are linked to the GitHub repository `natinium/opentrove`:
 
-| Project          | Root directory | Framework | Production branch |
-| ---------------- | -------------- | --------- | ----------------- |
-| `opentrove-web`  | `apps/web`     | Next.js   | `main`            |
-| `opentrove-docs` | `apps/docs`    | Next.js   | `main`            |
+| Project          | Root directory | Framework | Production branch | Production URL                      |
+| ---------------- | -------------- | --------- | ----------------- | ----------------------------------- |
+| `opentrove-web`  | `apps/web`     | Next.js   | `main`            | <https://opentrove-web.vercel.app>  |
+| `opentrove-docs` | `apps/docs`    | Next.js   | `main`            | <https://opentrove-docs.vercel.app> |
 
 Vercel auto-detects the pnpm workspace from the repository root lockfile and
 installs the full monorepo before building each app in its root directory.
