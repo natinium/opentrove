@@ -1,6 +1,6 @@
 "use client";
 
-import type { ListingStatus, SupportedCurrency } from "@opentrove/client";
+import type { SupportedCurrency } from "@opentrove/client";
 /**
  * Storefront formatting helpers: live currency conversion over the API rate
  * feed, relative timestamps, and label maps for listing conditions and
@@ -61,11 +61,13 @@ export function memberSince(iso: string): string {
 }
 
 export const CONDITION_LABELS: Record<string, string> = {
+  brand_new: "Brand New",
   new: "New",
   like_new: "Like New",
   good: "Good",
   fair: "Fair",
   for_parts: "For Parts",
+  not_applicable: "N/A",
 };
 
 export function conditionLabel(condition: string): string {
@@ -73,7 +75,7 @@ export function conditionLabel(condition: string): string {
 }
 
 /** Badge tone per listing status (My Listings tab). */
-export const STATUS_STYLES: Record<ListingStatus, string> = {
+export const STATUS_STYLES: Record<string, string> = {
   draft: "bg-muted text-muted-foreground",
   pending: "bg-amber-500/15 text-amber-500 border border-amber-500/30",
   approved: "bg-emerald-500/15 text-emerald-500 border border-emerald-500/30",
