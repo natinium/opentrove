@@ -6,7 +6,7 @@
  * `onConflictDoNothing` without producing duplicates.
  */
 import { createHash, scryptSync } from "node:crypto";
-import { sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { OpenTroveDatabase } from "./client";
 import {
   account,
@@ -244,9 +244,24 @@ export const DEMO_PASSWORD = "Demo1234!";
 
 /** Demo accounts eligible for one-click portfolio login (email -> seed id). */
 export const DEMO_ACCOUNTS = [
-  { label: "Elena (SF)", email: "elena.vance@opentrove.dev", seedId: "usr_elena_vance" },
-  { label: "Dawit (Addis)", email: "dawit.bekele@opentrove.dev", seedId: "usr_dawit_bekele" },
-  { label: "Demo Admin", email: "admin@opentrove.dev", seedId: "usr_opentrove_admin" },
+  {
+    label: "Elena (SF)",
+    email: "elena.vance@opentrove.dev",
+    seedId: "usr_elena_vance",
+    phoneNumber: "+14155550131",
+  },
+  {
+    label: "Dawit (Addis)",
+    email: "dawit.bekele@opentrove.dev",
+    seedId: "usr_dawit_bekele",
+    phoneNumber: "+251911223344",
+  },
+  {
+    label: "Demo Admin",
+    email: "admin@opentrove.dev",
+    seedId: "usr_opentrove_admin",
+    phoneNumber: "+251911000001",
+  },
 ] as const;
 
 /**
@@ -275,6 +290,7 @@ const USER_SEED = [
     name: "OpenTrove Admin",
     email: "admin@opentrove.dev",
     emailVerified: true,
+    phoneNumber: "+251911000001",
     handle: "admin",
     locationCity: "Addis Ababa",
     bio: "Platform operations.",
@@ -290,6 +306,7 @@ const USER_SEED = [
     name: "Elena Vance",
     email: "elena.vance@opentrove.dev",
     emailVerified: true,
+    phoneNumber: "+14155550131",
     handle: "elena",
     locationCity: "San Francisco",
     bio: "Product designer decluttering studio gear. Meetups around SoMa.",
@@ -332,6 +349,7 @@ const USER_SEED = [
     name: "Dawit Bekele",
     email: "dawit.bekele@opentrove.dev",
     emailVerified: true,
+    phoneNumber: "+251911223344",
     handle: "dawit",
     locationCity: "Addis Ababa",
     bio: "Bole-based. Cars and rentals, cash or Telebirr.",
@@ -1013,6 +1031,14 @@ export async function seedOpenTrove(db: OpenTroveDatabase): Promise<SeedResult> 
     .insert(user)
     .values([...USER_SEED])
     .onConflictDoNothing();
+
+  // Backfill phone numbers for demo rows seeded before this feature.
+  for (const demo of DEMO_ACCOUNTS) {
+    await db
+      .update(user)
+      .set({ phoneNumber: demo.phoneNumber })
+      .where(and(eq(user.email, demo.email), isNull(user.phoneNumber)));
+  }
 
   // Better Auth credential accounts for the three demo users
   // (`providerId: "credential"`); deterministic ids keep reruns no-ops.

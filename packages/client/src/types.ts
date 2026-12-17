@@ -373,10 +373,10 @@ export interface ActiveAnnouncement {
 // Favorites
 // ---------------------------------------------------------------------------
 
-/** A saved listing row (`GET /api/v1/favorites`). */
+/** A saved listing row (`GET /api/v1/favorites`) — full search-feed shape. */
 export interface FavoriteItem {
   savedAt: string;
-  listing: ListingRecord;
+  listing: ListingSearchItem;
 }
 
 /** Result of `POST /api/v1/favorites`. */
