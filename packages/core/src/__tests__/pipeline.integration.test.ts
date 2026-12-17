@@ -6,7 +6,6 @@ import {
   ensureDatabaseReady,
   type Listing,
   listings,
-  type OpenTroveDatabase,
   transactions,
   webhooks,
 } from "@opentrove/db";
