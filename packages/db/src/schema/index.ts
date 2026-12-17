@@ -10,7 +10,9 @@ import {
   type Session,
   session,
   type User,
+  type UserPreferences,
   user,
+  userPreferences,
   type Verification,
   verification,
 } from "./auth";
@@ -50,7 +52,7 @@ export * from "./messaging";
 export * from "./ops";
 
 /** Users own listings, favorites, conversations, messages, and reports. */
-export const usersRelations = relations(user, ({ many }) => ({
+export const usersRelations = relations(user, ({ many, one }) => ({
   listings: many(listings),
   favorites: many(favorites),
   conversationsAsBuyer: many(conversations, { relationName: "buyer" }),
@@ -60,6 +62,7 @@ export const usersRelations = relations(user, ({ many }) => ({
   accounts: many(account),
   sessions: many(session),
   apiKeys: many(apikey),
+  preferences: one(userPreferences),
 }));
 
 /** Sessions and accounts belong to a user. */
@@ -73,6 +76,11 @@ export const accountsRelations = relations(account, ({ one }) => ({
 
 export const apiKeysRelations = relations(apikey, ({ one }) => ({
   user: one(user, { fields: [apikey.userId], references: [user.id] }),
+}));
+
+/** One-to-one per-user storefront preferences (Phase 3). */
+export const userPreferencesRelations = relations(userPreferences, ({ one }) => ({
+  user: one(user, { fields: [userPreferences.userId], references: [user.id] }),
 }));
 
 /** Categories form a self-referencing tree and own listings. */
@@ -177,6 +185,7 @@ export const schema = {
   account,
   verification,
   apikey,
+  userPreferences,
   categories,
   locations,
   listings,
@@ -195,6 +204,7 @@ export const schema = {
   sessionsRelations,
   accountsRelations,
   apiKeysRelations,
+  userPreferencesRelations,
   categoriesRelations,
   locationsRelations,
   listingsRelations,
@@ -226,6 +236,7 @@ export type {
   Session,
   Transaction,
   User,
+  UserPreferences,
   Verification,
   Webhook,
 };

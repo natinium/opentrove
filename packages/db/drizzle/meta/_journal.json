@@ -8,6 +8,13 @@
       "when": 1797423798511,
       "tag": "0000_stale_echo",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797496510169,
+      "tag": "0001_conscious_maestro",
+      "breakpoints": true
     }
   ]
 }

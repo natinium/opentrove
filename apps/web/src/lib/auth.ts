@@ -1,0 +1,113 @@
+/**
+ * Better Auth server instance for OpenTrove (Phase 3).
+ *
+ * - Drizzle adapter over the pooled Neon Postgres client from `@opentrove/db`.
+ * - UUID ids to match the marketplace schema (`user.id` text uuid).
+ * - Email + password sign-in; marketplace profile fields are exposed as
+ *   `user.additionalFields` strictly mapped to real Phase 2 column names.
+ * - Governance columns (`role`, `banned`, KYC, trust, rating) are
+ *   `input: false` — clients can never self-promote or fake trust.
+ * - Plugin order matters: `nextCookies()` must come last so route-handler
+ *   responses share cookies with the Next.js runtime.
+ *
+ * The instance is lazy (`getAuth()`): nothing touches the database (or
+ * requires `DATABASE_URL`) at module scope, so `next build` stays safe in
+ * CI environments without credentials.
+ */
+import { apiKey } from "@better-auth/api-key";
+import { account, apikey, getDb, session, user, verification } from "@opentrove/db";
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { nextCookies } from "better-auth/next-js";
+import { admin } from "better-auth/plugins/admin";
+import { bearer } from "better-auth/plugins/bearer";
+import { openAPI } from "better-auth/plugins/open-api";
+import { phoneNumber } from "better-auth/plugins/phone-number";
+
+/**
+ * Marketplace profile fields exposed on the Better Auth `user` model.
+ * Every entry maps 1:1 to a real `packages/db` column — no phantom fields.
+ * `role`, ban flags, KYC status and trust metrics are server-managed.
+ */
+const MARKETPLACE_USER_FIELDS = {
+  handle: { type: "string", required: false, input: true } as const,
+  phone: { type: "string", required: false, input: true } as const,
+  locationCity: { type: "string", required: false, input: true } as const,
+  bio: { type: "string", required: false, input: true } as const,
+  avatarBg: {
+    type: "string",
+    required: false,
+    input: true,
+    defaultValue: "bg-[#010094]",
+  } as const,
+  // Governance fields — readable, never client-writable.
+  kycStatus: {
+    type: "string",
+    required: true,
+    input: false,
+    defaultValue: "unverified",
+  } as const,
+  trustScore: { type: "number", required: true, input: false, defaultValue: 80 } as const,
+  rating: { type: "string", required: true, input: false, defaultValue: "5.00" } as const,
+  reviewsCount: { type: "number", required: true, input: false, defaultValue: 0 } as const,
+  role: { type: "string", required: true, input: false, defaultValue: "user" } as const,
+  banned: { type: "boolean", required: true, input: false, defaultValue: false } as const,
+  banReason: { type: "string", required: false, input: false } as const,
+  banExpires: { type: "date", required: false, input: false } as const,
+};
+
+type AuthInstance = ReturnType<typeof betterAuth>;
+
+/** Exported for `inferAdditionalFields` in the browser client (type-only). */
+export type { AuthInstance };
+
+export function createAuth(): AuthInstance {
+  return betterAuth({
+    database: drizzleAdapter(getDb(), {
+      provider: "pg",
+      schema: { user, session, account, verification, apikey },
+    }),
+    advanced: {
+      // Phase 2 `user.id` / api key ids are text UUIDs.
+      database: { generateId: "uuid" },
+    },
+    emailAndPassword: {
+      enabled: true,
+    },
+    user: {
+      additionalFields: MARKETPLACE_USER_FIELDS,
+    },
+    plugins: [
+      admin({
+        // Better Auth admin APIs (ban, impersonation, user listing) are for
+        // real admins; `moderator` staff act through /api/v1/admin/*.
+        adminRoles: ["admin"],
+        defaultRole: "user",
+      }),
+      phoneNumber({
+        // Phase 4 wires a real SMS provider; OTP codes stay server-side.
+        sendOTP: async ({ phoneNumber: number, code }) => {
+          console.info(
+            `[opentrove] phone OTP requested for ${number.slice(0, 4)}*** (${code.length} digits) — SMS delivery lands in Phase 4`,
+          );
+        },
+      }),
+      bearer(),
+      apiKey(),
+      openAPI(),
+      // Shares cookies with the Next.js handler — keep it last.
+      nextCookies(),
+    ],
+  });
+}
+
+type AuthGlobal = typeof globalThis & { __opentroveAuth?: AuthInstance };
+const globalForAuth = globalThis as AuthGlobal;
+
+/** Cached Better Auth instance (per warm lambda / dev process). */
+export function getAuth(): AuthInstance {
+  if (!globalForAuth.__opentroveAuth) {
+    globalForAuth.__opentroveAuth = createAuth();
+  }
+  return globalForAuth.__opentroveAuth;
+}
