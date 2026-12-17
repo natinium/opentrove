@@ -27,6 +27,7 @@ import type {
   AdminReportsParams,
   AdminReportsResult,
   AdminResolveReportResult,
+  AdminRevokeSessionsResult,
   AdminTransactionsParams,
   AdminTransactionsResult,
   AdminUpdateUserInput,
@@ -491,6 +492,12 @@ export interface AdminNamespace {
    */
   banUser(id: string, body?: BanUserInput): Promise<AdminBanUserResult>;
 
+  /**
+   * Revokes all of a user's Better Auth sessions
+   * (`POST /api/v1/admin/users/{id}/revoke-sessions`).
+   */
+  revokeUserSessions(id: string): Promise<AdminRevokeSessionsResult>;
+
   /** Lists all categories including inactive ones (`GET /api/v1/admin/categories`). */
   categories(): Promise<AdminCategoriesResult>;
 
@@ -581,10 +588,14 @@ export function createAdminNamespace(transport: Transport): AdminNamespace {
       if (params?.format === "csv") {
         return await transport.requestText("GET", "/admin/listings", { query });
       }
-      const { data } = await transport.request<AdminListingsResult>("GET", "/admin/listings", {
-        query,
-      });
-      return data;
+      const { data, meta } = await transport.request<AdminListingsResult>(
+        "GET",
+        "/admin/listings",
+        {
+          query,
+        },
+      );
+      return { ...data, total: meta?.total, page: meta?.page, pageSize: meta?.pageSize };
     },
 
     async moderationQueue(): Promise<ModerationQueueResult> {
@@ -614,10 +625,10 @@ export function createAdminNamespace(transport: Transport): AdminNamespace {
     },
 
     async users(params?: AdminUsersParams): Promise<AdminUsersResult> {
-      const { data } = await transport.request<AdminUsersResult>("GET", "/admin/users", {
+      const { data, meta } = await transport.request<AdminUsersResult>("GET", "/admin/users", {
         query: adminUsersQuery(params),
       });
-      return data;
+      return { ...data, total: meta?.total, page: meta?.page, pageSize: meta?.pageSize };
     },
 
     async updateUser(id: string, patch: AdminUpdateUserInput): Promise<AdminUserResult> {
@@ -647,6 +658,14 @@ export function createAdminNamespace(transport: Transport): AdminNamespace {
       return data;
     },
 
+    async revokeUserSessions(id: string): Promise<AdminRevokeSessionsResult> {
+      const { data } = await transport.request<AdminRevokeSessionsResult>(
+        "POST",
+        `/admin/users/${segment(id)}/revoke-sessions`,
+      );
+      return data;
+    },
+
     async categories(): Promise<AdminCategoriesResult> {
       const { data } = await transport.request<AdminCategoriesResult>("GET", "/admin/categories");
       return data;
@@ -669,7 +688,7 @@ export function createAdminNamespace(transport: Transport): AdminNamespace {
     },
 
     async reports(params?: AdminReportsParams): Promise<AdminReportsResult> {
-      const { data } = await transport.request<AdminReportsResult>("GET", "/admin/reports", {
+      const { data, meta } = await transport.request<AdminReportsResult>("GET", "/admin/reports", {
         query: {
           status: params?.status,
           severity: params?.severity,
@@ -677,7 +696,7 @@ export function createAdminNamespace(transport: Transport): AdminNamespace {
           pageSize: params?.pageSize,
         },
       });
-      return data;
+      return { ...data, total: meta?.total, page: meta?.page, pageSize: meta?.pageSize };
     },
 
     async resolveReport(id: string, body: ResolveReportInput): Promise<AdminResolveReportResult> {
@@ -690,7 +709,7 @@ export function createAdminNamespace(transport: Transport): AdminNamespace {
     },
 
     async transactions(params?: AdminTransactionsParams): Promise<AdminTransactionsResult> {
-      const { data } = await transport.request<AdminTransactionsResult>(
+      const { data, meta } = await transport.request<AdminTransactionsResult>(
         "GET",
         "/admin/transactions",
         {
@@ -702,19 +721,23 @@ export function createAdminNamespace(transport: Transport): AdminNamespace {
           },
         },
       );
-      return data;
+      return { ...data, total: meta?.total, page: meta?.page, pageSize: meta?.pageSize };
     },
 
     async auditLogs(params?: AdminAuditLogsParams): Promise<AdminAuditLogsResult> {
-      const { data } = await transport.request<AdminAuditLogsResult>("GET", "/admin/audit-logs", {
-        query: {
-          stream: params?.stream,
-          q: params?.q,
-          page: params?.page,
-          pageSize: params?.pageSize,
+      const { data, meta } = await transport.request<AdminAuditLogsResult>(
+        "GET",
+        "/admin/audit-logs",
+        {
+          query: {
+            stream: params?.stream,
+            q: params?.q,
+            page: params?.page,
+            pageSize: params?.pageSize,
+          },
         },
-      });
-      return data;
+      );
+      return { ...data, total: meta?.total, page: meta?.page, pageSize: meta?.pageSize };
     },
 
     async webhooks(): Promise<WebhookRecord[]> {

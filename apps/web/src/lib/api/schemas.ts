@@ -4,6 +4,7 @@
  * from them via `z.toJSONSchema()`, and `@opentrove/client` mirrors them
  * as TypeScript types.
  */
+import { WEBHOOK_EVENTS } from "@opentrove/core";
 import { z } from "zod";
 
 export const LISTING_CONDITIONS = [
@@ -237,9 +238,7 @@ export const kycStatusBodySchema = z.object({
 /** Admin: create/update webhooks. */
 export const webhookBodySchema = z.object({
   url: z.url().max(2000),
-  events: z
-    .array(z.enum(["listing.created", "listing.moderated", "report.created", "boost.paid"]))
-    .min(1),
+  events: z.array(z.enum(WEBHOOK_EVENTS)).min(1),
   isActive: z.boolean().default(true),
 });
 

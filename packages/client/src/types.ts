@@ -593,6 +593,10 @@ export interface AdminListingSummary {
 /** JSON result of `admin.listings` (envelope meta carries total/page/pageSize). */
 export interface AdminListingsResult {
   items: AdminListingSummary[];
+  /** Total matching rows across all pages (from the envelope meta). */
+  total?: number;
+  page?: number;
+  pageSize?: number;
 }
 
 /**
@@ -616,6 +620,19 @@ export interface AdminOverview {
   categoryShares: Array<{ slug: string; name: string; count: number }>;
   /** Boost (billing ledger) revenue windows. */
   boostRevenue: { "7d": number; "30d": number; "90d": number };
+  /** Daily marketplace velocity over the trailing 90 days (oldest first). */
+  velocity: Array<{
+    /** ISO date (`YYYY-MM-DD`). */
+    date: string;
+    listings: number;
+    revenueCents: number;
+    /** Conversation messages sent (inquiry volume). */
+    inquiries: number;
+  }>;
+  /** Risk score histogram over all listings (5 fixed buckets, ascending). */
+  riskDistribution: Array<{ bucket: string; count: number }>;
+  /** Moderation SLA: queue depth plus item ages in hours. */
+  moderationSla: { depth: number; avgAgeHours: number; oldestAgeHours: number };
 }
 
 /** Moderation actions (`moderationDecisionBodySchema`, superset of core's). */
@@ -695,6 +712,9 @@ export interface AdminUsersParams {
 /** Result of `admin.users` (envelope meta carries total/page/pageSize). */
 export interface AdminUsersResult {
   items: UserProfileRecord[];
+  total?: number;
+  page?: number;
+  pageSize?: number;
 }
 
 /** Patch for `admin.updateUser` (`adminUpdateUserBodySchema`, strict). */
@@ -725,6 +745,13 @@ export interface AdminBanUserResult {
   banned: boolean;
 }
 
+/** Result of `admin.revokeUserSessions`. */
+export interface AdminRevokeSessionsResult {
+  user: UserProfileRecord;
+  /** Number of Better Auth sessions revoked for the user. */
+  revoked: number;
+}
+
 /** Query for `admin.reports` (mirrors `adminReportsQuerySchema`). */
 export interface AdminReportsParams {
   status?: ReportStatus;
@@ -736,6 +763,9 @@ export interface AdminReportsParams {
 /** Result of `admin.reports` (envelope meta carries total/page/pageSize). */
 export interface AdminReportsResult {
   items: ReportRecord[];
+  total?: number;
+  page?: number;
+  pageSize?: number;
 }
 
 /** Query for `admin.transactions` (mirrors `adminTransactionsQuerySchema`). */
@@ -750,6 +780,9 @@ export interface AdminTransactionsParams {
 /** Result of `admin.transactions` (envelope meta carries total/page/pageSize). */
 export interface AdminTransactionsResult {
   items: TransactionRecord[];
+  total?: number;
+  page?: number;
+  pageSize?: number;
 }
 
 /** Query for `admin.auditLogs` (mirrors `adminAuditLogsQuerySchema`). */
@@ -764,6 +797,9 @@ export interface AdminAuditLogsParams {
 /** Result of `admin.auditLogs` (envelope meta carries total/page/pageSize). */
 export interface AdminAuditLogsResult {
   items: AuditLogRecord[];
+  total?: number;
+  page?: number;
+  pageSize?: number;
 }
 
 /** A category row as seen by admins, with its live listing count. */
@@ -864,7 +900,12 @@ export interface AuditLogRecord {
 
 /** Outgoing webhook event names (`WEBHOOK_EVENTS` in core). */
 export type WebhookEventName =
-  "listing.created" | "listing.moderated" | "report.created" | "boost.paid";
+  | "listing.created"
+  | "listing.flagged"
+  | "listing.moderated"
+  | "report.created"
+  | "boost.paid"
+  | "kyc.verified";
 
 /** Body for `admin.createWebhook` (`webhookBodySchema`). */
 export interface WebhookInput {

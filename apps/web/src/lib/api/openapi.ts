@@ -560,6 +560,17 @@ const ROUTES: PathSpec[] = [
     },
   },
   {
+    path: "/admin/users/{id}/revoke-sessions",
+    methods: {
+      post: {
+        summary: "Revoke every Better Auth session of a user",
+        tag: "Admin",
+        auth: "admin",
+        extraParams: [pathParameter("id", "User uuid")],
+      },
+    },
+  },
+  {
     path: "/admin/categories",
     methods: {
       get: { summary: "Categories with listing counts", tag: "Admin", auth: "admin" },

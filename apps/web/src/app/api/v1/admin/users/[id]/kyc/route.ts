@@ -47,5 +47,14 @@ export const POST = apiRoute({ auth: "admin", body: kycStatusBodySchema }, async
     metadata: { from: target.kycStatus, to: ctx.body.status },
   });
 
+  // Fresh verifications fan out to `kyc.verified` webhook subscribers.
+  if (ctx.body.status === "verified" && target.kycStatus !== "verified") {
+    await ctx.opentrove.hooks.afterKycVerified({
+      db,
+      user: updated,
+      from: target.kycStatus,
+    });
+  }
+
   return ok({ user: updated });
 });

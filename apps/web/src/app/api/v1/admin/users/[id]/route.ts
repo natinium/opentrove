@@ -22,6 +22,12 @@ export const PATCH = apiRoute({ auth: "admin", body: adminUpdateUserBodySchema }
   const [target] = await db.select().from(user).where(eq(user.id, userId)).limit(1);
   if (!target) throw OpenTroveError.notFound(`User ${userId} not found`);
 
+  // Guardrail: an admin may not demote (or elevate) their own role — that
+  // path is a classic foot-gun that can lock the platform out of staff.
+  if (ctx.body.role !== undefined && target.id === actor.userId) {
+    throw OpenTroveError.validation("You cannot change your own role");
+  }
+
   const [updated] = await db
     .update(user)
     .set({
