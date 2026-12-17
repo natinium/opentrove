@@ -157,7 +157,9 @@ export function createOpenTroveClient(options: CreateOpenTroveClientOptions): Op
   // relative (`/api/v1/...`), which is exactly what a co-located Next.js
   // frontend wants (cookies travel, no CORS, no host hardcoding).
   const normalizedBaseUrl = baseUrl.replace(/\/+$/, "");
-  const fetchImpl = options.fetch ?? globalThis.fetch;
+  // `globalThis.fetch` must be bound: browsers throw "Illegal invocation"
+  // when it is invoked later without the window receiver.
+  const fetchImpl = (options.fetch ?? globalThis.fetch).bind(globalThis);
   if (typeof fetchImpl !== "function") {
     throw new Error(
       "createOpenTroveClient requires a fetch implementation: no global fetch was found in this runtime, pass one via the `fetch` option",
