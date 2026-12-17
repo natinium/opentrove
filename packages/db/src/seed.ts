@@ -5,10 +5,11 @@
  * unique keys, so `seedOpenTrove(db)` can run any number of times via
  * `onConflictDoNothing` without producing duplicates.
  */
-import { createHash } from "node:crypto";
+import { createHash, scryptSync } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { OpenTroveDatabase } from "./client";
 import {
+  account,
   announcements,
   auditLogs,
   type CategoryAttributeDef,
@@ -237,6 +238,35 @@ const LOCATION_SEED = [
     countryCode: "GB",
   },
 ] as const;
+
+/** Password shared by the three demo accounts (portfolio one-click login). */
+export const DEMO_PASSWORD = "Demo1234!";
+
+/** Demo accounts eligible for one-click portfolio login (email -> seed id). */
+export const DEMO_ACCOUNTS = [
+  { label: "Elena (SF)", email: "elena.vance@opentrove.dev", seedId: "usr_elena_vance" },
+  { label: "Dawit (Addis)", email: "dawit.bekele@opentrove.dev", seedId: "usr_dawit_bekele" },
+  { label: "Demo Admin", email: "admin@opentrove.dev", seedId: "usr_opentrove_admin" },
+] as const;
+
+/**
+ * Better Auth-compatible scrypt hash (`${salt}:${key}`, N=16384, r=16,
+ * p=1, 64-byte key, NFKC-normalized password). The salt is deterministic
+ * per email so seed reruns produce identical, stable hashes.
+ */
+function hashDemoPassword(email: string): string {
+  const salt = createHash("sha256")
+    .update(`opentrove-demo-salt:${email}`)
+    .digest("hex")
+    .slice(0, 32); // 16 bytes hex, matching Better Auth's random salt width
+  const key = scryptSync(DEMO_PASSWORD.normalize("NFKC"), salt, 64, {
+    N: 16384,
+    r: 16,
+    p: 1,
+    maxmem: 128 * 16384 * 16 * 2,
+  });
+  return `${salt}:${key.toString("hex")}`;
+}
 
 /** Admin + the six prototype demo users (Nova Deals Hub is flagged). */
 const USER_SEED = [
@@ -982,6 +1012,21 @@ export async function seedOpenTrove(db: OpenTroveDatabase): Promise<SeedResult> 
   await db
     .insert(user)
     .values([...USER_SEED])
+    .onConflictDoNothing();
+
+  // Better Auth credential accounts for the three demo users
+  // (`providerId: "credential"`); deterministic ids keep reruns no-ops.
+  await db
+    .insert(account)
+    .values(
+      DEMO_ACCOUNTS.map((demo) => ({
+        id: seedUuid(`account:credential:${demo.email}`),
+        accountId: demo.seedId,
+        providerId: "credential",
+        userId: demo.seedId,
+        password: hashDemoPassword(demo.email),
+      })),
+    )
     .onConflictDoNothing();
 
   const now = new Date();
