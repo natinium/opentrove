@@ -180,6 +180,26 @@ export const uploadConstraintsSchema = z.object({
   maximumSizeInBytes: z.number().int().positive(),
 });
 
+/** Upload MIME allowlist (storefront listing images). */
+export const UPLOAD_CONTENT_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+/** Hard per-file size cap for listing images. */
+export const UPLOAD_MAX_BYTES = 4 * 1024 * 1024;
+
+/** Body for `POST /api/v1/uploads/token`. */
+export const uploadTokenBodySchema = z.object({
+  contentType: z.enum(UPLOAD_CONTENT_TYPES),
+  /** Declared payload size; validated against the cap before a token is issued. */
+  sizeBytes: z.number().int().min(1).max(UPLOAD_MAX_BYTES).optional(),
+  /** When present, the listing whose gallery the upload joins (ownership + image-count check). */
+  listingId: z.string().min(1).optional(),
+});
+
+/** Body for `DELETE /api/v1/uploads`. */
+export const uploadDeleteBodySchema = z.object({
+  url: z.url().max(2000),
+});
+
 /** Admin: single moderation decision (`POST /api/v1/admin/moderation/[id]/decide`). */
 export const moderationDecisionBodySchema = z.object({
   action: z.enum(["approve", "reject", "flag", "pause", "feature", "delete"]),
@@ -257,6 +277,112 @@ export const adminListQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
 });
 
+/** Admin: query for `GET /api/v1/admin/listings` (search, filters, sort, CSV). */
+export const adminListingsQuerySchema = z.object({
+  q: z.string().trim().min(1).max(120).optional(),
+  status: z.enum(LISTING_STATUSES).optional(),
+  category: z.string().trim().min(1).max(80).optional(),
+  location: z.string().trim().min(1).max(80).optional(),
+  minRisk: z.coerce.number().int().min(0).max(100).optional(),
+  maxRisk: z.coerce.number().int().min(0).max(100).optional(),
+  sortBy: z.enum(["createdAt", "riskScore", "priceCents", "viewsCount"]).default("createdAt"),
+  sortDir: z.enum(["asc", "desc"]).default("desc"),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  format: z.enum(["json", "csv"]).default("json"),
+});
+
+/** Admin: query for `GET /api/v1/admin/users`. */
+export const adminUsersQuerySchema = z.object({
+  q: z.string().trim().min(1).max(120).optional(),
+  role: z.enum(["user", "moderator", "admin"]).optional(),
+  kycStatus: z.enum(["unverified", "pending", "verified"]).optional(),
+  banned: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+/** Admin: patch a user's governance fields (`PATCH /api/v1/admin/users/[id]`). */
+export const adminUpdateUserBodySchema = z
+  .object({
+    role: z.enum(["user", "moderator", "admin"]).optional(),
+    trustScore: z.number().int().min(0).max(100).optional(),
+    locationCity: z.string().trim().max(80).nullable().optional(),
+    bio: z.string().trim().max(500).nullable().optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, { message: "Provide at least one field" });
+
+/** Admin: dynamic category attribute definition (mirrors `CategoryAttributeDef`). */
+export const categoryAttributeDefSchema = z.object({
+  key: z.string().trim().min(1).max(60),
+  label: z.string().trim().min(1).max(120),
+  type: z.enum(["text", "number", "select", "boolean"]),
+  required: z.boolean().optional(),
+  filterable: z.boolean().optional(),
+  options: z.array(z.string().trim().min(1).max(80)).max(60).optional(),
+  min: z.number().optional(),
+  max: z.number().optional(),
+  helpText: z.string().trim().max(200).optional(),
+});
+
+/** Admin: create a category (`POST /api/v1/admin/categories`). */
+export const adminCreateCategoryBodySchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .min(1)
+    .max(80)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase kebab-case"),
+  name: z.string().trim().min(1).max(120),
+  description: z.string().trim().max(500).optional(),
+  icon: z.string().trim().min(1).max(60).optional(),
+  postFeeCents: z.number().int().min(0).optional(),
+  featuredFeeCents: z.number().int().min(0).optional(),
+  attributeSchema: z.array(categoryAttributeDefSchema).default([]),
+});
+
+/** Admin: update a category (`PATCH /api/v1/admin/categories/[id]`). */
+export const adminUpdateCategoryBodySchema = z
+  .object({
+    name: z.string().trim().min(1).max(120).optional(),
+    description: z.string().trim().max(500).nullable().optional(),
+    icon: z.string().trim().min(1).max(60).optional(),
+    postFeeCents: z.number().int().min(0).optional(),
+    featuredFeeCents: z.number().int().min(0).optional(),
+    isActive: z.boolean().optional(),
+    attributeSchema: z.array(categoryAttributeDefSchema).optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, { message: "Provide at least one field" });
+
+/** Admin: query for `GET /api/v1/admin/reports`. */
+export const adminReportsQuerySchema = z.object({
+  status: z.enum(["open", "resolved", "dismissed"]).optional(),
+  severity: z.enum(["low", "medium", "high"]).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+/** Admin: query for `GET /api/v1/admin/transactions`. */
+export const adminTransactionsQuerySchema = z.object({
+  tier: z.string().trim().min(1).max(60).optional(),
+  status: z.enum(["pending", "paid", "refunded", "failed"]).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+/** Admin: query for `GET /api/v1/admin/audit-logs`. */
+export const adminAuditLogsQuerySchema = z.object({
+  stream: z.enum(["moderation", "billing", "trust", "system", "mcp"]).optional(),
+  q: z.string().trim().min(1).max(120).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
 export type SearchListingsQuery = z.infer<typeof searchListingsQuerySchema>;
 export type CreateListingBody = z.infer<typeof createListingBodySchema>;
 export type UpdateListingBody = z.infer<typeof updateListingBodySchema>;
@@ -277,3 +403,12 @@ export type SettingsUpdateBody = z.infer<typeof settingsUpdateBodySchema>;
 export type AnnouncementBody = z.infer<typeof announcementBodySchema>;
 export type ResolveReportBody = z.infer<typeof resolveReportBodySchema>;
 export type AdminListQuery = z.infer<typeof adminListQuerySchema>;
+export type AdminListingsQuery = z.infer<typeof adminListingsQuerySchema>;
+export type AdminUsersQuery = z.infer<typeof adminUsersQuerySchema>;
+export type AdminUpdateUserBody = z.infer<typeof adminUpdateUserBodySchema>;
+export type AdminCategoryAttributeDef = z.infer<typeof categoryAttributeDefSchema>;
+export type AdminCreateCategoryBody = z.infer<typeof adminCreateCategoryBodySchema>;
+export type AdminUpdateCategoryBody = z.infer<typeof adminUpdateCategoryBodySchema>;
+export type AdminReportsQuery = z.infer<typeof adminReportsQuerySchema>;
+export type AdminTransactionsQuery = z.infer<typeof adminTransactionsQuerySchema>;
+export type AdminAuditLogsQuery = z.infer<typeof adminAuditLogsQuerySchema>;
