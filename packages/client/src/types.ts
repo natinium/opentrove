@@ -258,6 +258,11 @@ export interface ListingSellerView {
   locationCity: string | null;
   /** ISO-8601 account creation date ("member since"). */
   memberSince: string;
+  /**
+   * Contact phone, present only when the seller's `maskPhone` preference is
+   * disabled. `null` means "ask in chat".
+   */
+  contactPhone: string | null;
 }
 
 /** Full listing detail view (record + gallery + seller + catalog summaries). */

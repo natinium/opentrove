@@ -5,7 +5,15 @@
 
 import { OpenTroveError } from "@opentrove/core";
 import type { Listing } from "@opentrove/db";
-import { categories, getDb, listingImages, listings, locations, user } from "@opentrove/db";
+import {
+  categories,
+  getDb,
+  listingImages,
+  listings,
+  locations,
+  user,
+  userPreferences,
+} from "@opentrove/db";
 import { eq, or, sql } from "drizzle-orm";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -59,6 +67,11 @@ export interface SerializedListingSeller {
   locationCity: string | null;
   /** ISO-8601 account creation date ("member since"). */
   memberSince: string;
+  /**
+   * Contact phone, exposed ONLY when the seller's `maskPhone` preference is
+   * false (never when hidden). `null` means "ask in chat".
+   */
+  contactPhone: string | null;
 }
 
 /** Full listing view with images (used by the detail endpoint). */
@@ -71,7 +84,7 @@ export async function serializeListing(listing: Listing): Promise<
     _links: { self: string };
   }
 > {
-  const [images, sellerRows, categoryRows, locationRows] = await Promise.all([
+  const [images, sellerRows, categoryRows, locationRows, preferenceRows] = await Promise.all([
     getDb()
       .select({
         url: listingImages.url,
@@ -92,6 +105,7 @@ export async function serializeListing(listing: Listing): Promise<
         rating: user.rating,
         reviewsCount: user.reviewsCount,
         locationCity: user.locationCity,
+        phone: user.phone,
         createdAt: user.createdAt,
       })
       .from(user)
@@ -109,9 +123,17 @@ export async function serializeListing(listing: Listing): Promise<
           .where(eq(locations.id, listing.locationId))
           .limit(1)
       : Promise.resolve([]),
+    getDb()
+      .select({ maskPhone: userPreferences.maskPhone })
+      .from(userPreferences)
+      .where(eq(userPreferences.userId, listing.userId))
+      .limit(1),
   ]);
   const seller = sellerRows[0];
   if (!seller) throw OpenTroveError.notFound("Listing seller not found");
+  // Phone is exposed only when the seller opted into on-listing display.
+  const maskPhone = preferenceRows[0]?.maskPhone ?? true;
+  const contactPhone = !maskPhone && seller.phone && seller.phone !== "" ? seller.phone : null;
   return {
     ...listing,
     images,
@@ -126,6 +148,7 @@ export async function serializeListing(listing: Listing): Promise<
       reviewsCount: seller.reviewsCount,
       locationCity: seller.locationCity,
       memberSince: seller.createdAt.toISOString(),
+      contactPhone,
     },
     category: categoryRows[0] ?? { slug: "", name: "Uncategorized", icon: "tag" },
     location: locationRows[0] ?? null,
