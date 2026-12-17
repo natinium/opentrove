@@ -1,18 +1,33 @@
 import { OPENTROVE_BRAND, OPENTROVE_VERSION } from "@opentrove/core";
 import { OPENTROVE_MCP_NAME } from "@opentrove/mcp";
-import { Boxes, Gem, ShieldCheck, Sparkles, Star } from "lucide-react";
+import { BookOpen, Bot, Boxes, ShieldCheck, Star } from "lucide-react";
 import { OpenTroveLogo } from "@/components/brand/opentrove-logo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-const tokenSwatches = [
-  { name: "background / nebula", className: "bg-background border-border", hex: "#000008" },
-  { name: "card / nebula", className: "bg-card border-border", hex: "#080523" },
-  { name: "primary / aurora", className: "bg-primary", hex: "#4F46E5" },
-  { name: "accent-foreground", className: "bg-accent-foreground", hex: "#C7D2FE" },
-  { name: "ring / amethyst", className: "bg-ring", hex: "#7548D2" },
+const DOCS_URL = "https://opentrove-docs.vercel.app/docs";
+
+const pillars = [
+  {
+    icon: ShieldCheck,
+    title: "Marketplace core",
+    description:
+      "A plugin-driven trust engine, moderation pipeline, escrow-ready transactions, and hybrid full-text plus typo-tolerant search on Neon Postgres.",
+  },
+  {
+    icon: Boxes,
+    title: "Typed API and SDK",
+    description:
+      "Better Auth with email, phone OTP, API keys, and bearer sessions in front of a typed REST API v1, an OpenAPI 3.1 document, and the @opentrove/client SDK.",
+  },
+  {
+    icon: Bot,
+    title: "Agent-first",
+    description:
+      "A dual-role MCP server for Buyers/Sellers and Admin Ops, plus agent skills following the open agentskills.io SKILL.md standard.",
+  },
 ] as const;
 
 export default function HomePage() {
@@ -22,7 +37,7 @@ export default function HomePage() {
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">
           <OpenTroveLogo withWordmark />
           <div className="flex items-center gap-3">
-            <Badge variant="secondary" className="hidden sm:inline-flex">
+            <Badge variant="secondary" className="hidden font-mono sm:inline-flex">
               {OPENTROVE_VERSION}
             </Badge>
             <ThemeToggle />
@@ -31,12 +46,12 @@ export default function HomePage() {
       </header>
 
       <main className="flex-1">
-        {/* Deep Nebula hero */}
+        {/* Hero */}
         <section className="nebula-gradient nebula-stars relative overflow-hidden">
           <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-6 px-6 py-20 md:py-28">
             <Badge className="aurora-gradient border-0 text-primary-foreground">
-              <Sparkles aria-hidden="true" className="size-3.5" />
-              Phase 1 - Monorepo Bootstrap
+              <Star aria-hidden="true" className="size-3.5" />
+              Open-source P2P classifieds
             </Badge>
             <h1 className="font-display max-w-3xl text-4xl leading-tight font-bold tracking-tight text-foreground md:text-6xl">
               Open-source local commerce,{" "}
@@ -62,7 +77,8 @@ export default function HomePage() {
                 variant="outline"
                 className="border-border/60 bg-transparent"
               >
-                <a href="https://github.com/natinium/opentrove/tree/main/apps/docs">
+                <a href={DOCS_URL} target="_blank" rel="noreferrer">
+                  <BookOpen aria-hidden="true" className="size-4" />
                   Read the docs
                 </a>
               </Button>
@@ -70,12 +86,27 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Monorepo import proof */}
-        <section className="mx-auto w-full max-w-6xl px-6 py-12">
+        {/* Platform pillars */}
+        <section className="mx-auto grid w-full max-w-6xl gap-6 px-6 py-16 md:grid-cols-3">
+          {pillars.map((pillar) => (
+            <Card key={pillar.title}>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 font-display">
+                  <pillar.icon aria-hidden="true" className="size-4 text-primary" />
+                  {pillar.title}
+                </CardTitle>
+                <CardDescription>{pillar.description}</CardDescription>
+              </CardHeader>
+            </Card>
+          ))}
+        </section>
+
+        {/* Project status */}
+        <section className="mx-auto w-full max-w-6xl px-6 pb-16">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline" className="gap-1.5">
               <Boxes aria-hidden="true" className="size-3.5" />
-              monorepo imports online
+              monorepo packages online
             </Badge>
             <Badge variant="secondary" className="gap-1.5 font-mono text-xs">
               @opentrove/core
@@ -86,97 +117,6 @@ export default function HomePage() {
               <span className="font-semibold text-primary">{OPENTROVE_MCP_NAME}</span>
             </Badge>
           </div>
-        </section>
-
-        {/* Primitives + tokens showcase */}
-        <section className="mx-auto grid w-full max-w-6xl gap-6 px-6 pb-16 md:grid-cols-3">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 font-display">
-                <Gem aria-hidden="true" className="size-4 text-primary" />
-                Deep Nebula tokens
-              </CardTitle>
-              <CardDescription>
-                Royal Cobalt meets Deep Nebula. Toggle the theme to compare light and dark palettes.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {tokenSwatches.map((swatch) => (
-                <div key={swatch.name} className="flex items-center gap-3">
-                  <span
-                    aria-hidden="true"
-                    className={`size-5 shrink-0 rounded-md border ${swatch.className}`}
-                  />
-                  <span className="font-mono text-xs text-muted-foreground">{swatch.name}</span>
-                  <span className="ml-auto font-mono text-xs text-foreground/70">{swatch.hex}</span>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 font-display">
-                <Sparkles aria-hidden="true" className="size-4 text-primary" />
-                shadcn/ui primitives
-              </CardTitle>
-              <CardDescription>
-                Button, Badge, Card, Input, and Switch wired to OpenTrove tokens.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <div className="flex flex-wrap gap-2">
-                <Button>Default</Button>
-                <Button variant="secondary">Secondary</Button>
-                <Button variant="outline">Outline</Button>
-                <Button variant="destructive">Destructive</Button>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Badge>Badge</Badge>
-                <Badge variant="secondary">Secondary</Badge>
-                <Badge variant="outline">Outline</Badge>
-                <Badge variant="destructive">Destructive</Badge>
-              </div>
-              <input
-                type="text"
-                placeholder="Search listings..."
-                aria-label="Search listings"
-                className="h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
-              />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 font-display">
-                <ShieldCheck aria-hidden="true" className="size-4 text-primary" />
-                Roadmap
-              </CardTitle>
-              <CardDescription>
-                Eight phases, one phase at a time. Next up: the database and plugin engine.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ol className="space-y-2 text-sm">
-                <li className="flex items-center gap-2">
-                  <Badge className="size-2 rounded-full p-0" aria-hidden="true" />
-                  <span className="text-foreground">Phase 1 - Monorepo, tokens, CI/CD</span>
-                </li>
-                <li className="flex items-center gap-2 text-muted-foreground">
-                  <span className="size-2 rounded-full border border-border" aria-hidden="true" />
-                  Phase 2 - Neon Postgres + core plugin engine
-                </li>
-                <li className="flex items-center gap-2 text-muted-foreground">
-                  <span className="size-2 rounded-full border border-border" aria-hidden="true" />
-                  Phase 3 - Auth, REST API v1, SDK
-                </li>
-                <li className="flex items-center gap-2 text-muted-foreground">
-                  <span className="size-2 rounded-full border border-border" aria-hidden="true" />
-                  Phases 4-8 - Storefront, Ops, MCP, Docs, Release
-                </li>
-              </ol>
-            </CardContent>
-          </Card>
         </section>
       </main>
 
