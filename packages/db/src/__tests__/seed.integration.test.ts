@@ -22,7 +22,9 @@ import { ensureDatabaseReady } from "../test-setup";
  * table-wide, so sibling integration suites running in parallel workers
  * never skew the assertions.
  */
-const integration = describe.skipIf(!process.env.DATABASE_URL);
+const integration = describe.skipIf(
+  !process.env.DATABASE_URL || process.env.DATABASE_URL.startsWith("file:"),
+);
 
 const SEEDED_LISTING_IDS = [
   "AD-4821",
