@@ -68,10 +68,14 @@ export interface AdminTableFacet {
   onChange: (value: string | undefined) => void;
 }
 
-/** Controlled search box; the table debounces before calling back. */
+/**
+ * Toolbar search box. With `onChange` the search is controlled (server
+ * round trips); with only a placeholder it filters client-side over every
+ * cell of each row.
+ */
 export interface AdminTableSearch {
-  value: string;
-  onChange: (value: string) => void;
+  value?: string;
+  onChange?: (value: string) => void;
   placeholder?: string;
 }
 
@@ -144,8 +148,14 @@ export function AdminDataTable<TData, TValue>({
   const [columnVisibility, setColumnVisibility] = useState<Record<string, boolean>>({});
   const [compact, setCompact] = useState(false);
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
-  const [searchDraft, setSearchDraft] = useState(search?.value ?? "");
+  const [searchDraft, setSearchDraft] = useState("");
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Server search is debounced; client search filters the table directly.
+  const isServerSearch = search?.onChange !== undefined;
+  useEffect(() => {
+    if (isServerSearch) setSearchDraft(search?.value ?? "");
+  }, [isServerSearch, search?.value]);
 
   // Mirror the selection upward so pages can drive their bulk mutations.
   useEffect(() => {
@@ -154,18 +164,15 @@ export function AdminDataTable<TData, TValue>({
 
   // Debounce the controlled search box (server round trips).
   useEffect(() => {
-    setSearchDraft(search?.value ?? "");
-  }, [search?.value]);
-  useEffect(() => {
-    if (!search) return;
+    if (!search || !isServerSearch) return;
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      if (searchDraft !== search.value) search.onChange(searchDraft);
+      if (searchDraft !== (search.value ?? "")) search.onChange?.(searchDraft);
     }, 300);
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
     };
-  }, [searchDraft, search]);
+  }, [searchDraft, search, isServerSearch]);
   useEffect(
     () => () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -218,14 +225,20 @@ export function AdminDataTable<TData, TValue>({
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
+    onGlobalFilterChange: setSearchDraft,
     enableRowSelection: getRowId !== undefined,
     manualPagination: hasServerPagination,
     manualSorting: hasServerSorting,
     manualFiltering: hasServerSorting,
+    globalFilterFn: (row, _columnId, filterValue) =>
+      JSON.stringify(row.original as unknown)
+        .toLowerCase()
+        .includes(String(filterValue).toLowerCase()),
     state: {
       columnFilters,
       columnVisibility,
       rowSelection,
+      ...(isServerSearch ? {} : { globalFilter: searchDraft }),
       ...(hasServerSorting
         ? { sorting: serverSorting ? [serverSorting] : [] }
         : { sorting: clientSorting }),
