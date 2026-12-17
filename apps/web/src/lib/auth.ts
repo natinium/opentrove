@@ -88,9 +88,14 @@ function buildAuth() {
         // Dev/test in-memory OTP outbox (SMS provider lands in Phase 4).
         sendOTP: async ({ phoneNumber: number, code }) => {
           recordOtp(number, code);
-          console.info(
-            `[opentrove] phone OTP issued for ${number.slice(0, 4)}*** (${code.length} digits)`,
-          );
+          if (process.env.NODE_ENV === "production") {
+            console.info(
+              `[opentrove] phone OTP issued for ${number.slice(0, 4)}*** (${code.length} digits)`,
+            );
+          } else {
+            // Local dev only: print the code so the flow completes end-to-end.
+            console.info(`[opentrove] phone OTP for ${number.slice(0, 4)}***: ${code}`);
+          }
         },
       }),
       bearer(),
