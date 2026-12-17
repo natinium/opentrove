@@ -23,16 +23,18 @@ skills — engineered in one pnpm + Turborepo monorepo.
 
 ## Highlights
 
-- **Deep Nebula + Royal Cobalt design system** — a full shadcn/ui CSS token
-  contract (light `#F7F8FC`/`#010094`, dark `#000008`/`#080523`/`#4F46E5`)
-  with `Space Grotesk`, `Geist`, and `Geist Mono`, the faceted gem mark, and
-  zero-flash theming.
+- **Marketplace core** — plugin-driven trust engine, moderation pipeline,
+  escrow-ready transactions, and hybrid full-text + typo-tolerant search on
+  Neon Postgres.
+- **Auth & API platform** — Better Auth (email + phone OTP, API keys, bearer
+  sessions) in front of a typed REST API v1 with an OpenAPI 3.1 document and
+  a first-class `@opentrove/client` SDK.
 - **Live multi-currency** — `USD`, `ETB`, `EUR`, `GBP` baked into the core
   contracts from day one.
 - **Monorepo quality gates** — Biome v2, Husky + lint-staged, Commitlint with
   an enforced scope vocabulary, and Vitest via modern `test.projects`.
-- **Fumadocs portal** — `apps/docs` shares the exact OpenTrove tokens, ships
-  Orama-powered search, and will grow into the full reference (Phase 7).
+- **Fumadocs portal** — `apps/docs` ships Orama-powered search and will grow
+  into the full reference (Phase 7).
 - **Agent-first** — dual-role MCP server (`@opentrove/mcp`) plus agent skills
   following the open `agentskills.io` `SKILL.md` standard.
 
@@ -40,8 +42,8 @@ skills — engineered in one pnpm + Turborepo monorepo.
 
 | Path              | Package             | Purpose                                                                           |
 | ----------------- | ------------------- | --------------------------------------------------------------------------------- |
-| `apps/web`        | `web`               | Storefront — Next.js 16 (App Router, Turbopack), shadcn/ui, OpenTrove tokens      |
-| `apps/docs`       | `docs`              | Documentation portal — Next.js 16 + Fumadocs with OpenTrove theming               |
+| `apps/web`        | `web`               | Storefront — Next.js 16 (App Router, Turbopack) with shadcn/ui                    |
+| `apps/docs`       | `docs`              | Documentation portal — Next.js 16 + Fumadocs                                      |
 | `packages/core`   | `@opentrove/core`   | Declarative config, plugin & trust engine, hybrid search, currency, storage       |
 | `packages/db`     | `@opentrove/db`     | Neon Postgres 18 + Drizzle, `tsvector` + `pg_trgm`, Better Auth-compatible schema |
 | `packages/client` | `@opentrove/client` | Typed SDK for REST API v1 (Phase 3)                                               |
@@ -81,8 +83,8 @@ pnpm lint:ci      # Biome lint + format checks (CI mode)
 pnpm test         # full Vitest suite
 ```
 
-See the docs portal's [Introduction](apps/docs/content/docs/index.mdx) for
-package-manager alternatives (`npm`, `bun`) and Docker plans.
+See the docs portal's [Introduction](https://opentrove-docs.vercel.app/docs)
+for package-manager alternatives (`npm`, `bun`) and Docker plans.
 
 ## Database (Neon Postgres)
 
@@ -93,11 +95,11 @@ CLI (`neon env pull --branch dev --file .env.local`), then:
 ```bash
 pnpm --filter @opentrove/db db:generate   # generate migration SQL from Drizzle schema
 pnpm --filter @opentrove/db db:migrate    # apply migrations (unpooled connection)
-pnpm --filter @opentrove/db db:seed       # idempotent prototype dataset (run twice, no dupes)
+pnpm --filter @opentrove/db db:seed       # idempotent demo dataset (run twice, no dupes)
 pnpm --filter @opentrove/db db:studio     # browse data with Drizzle Studio
 ```
 
-The seed loads the Deep Nebula prototype dataset: 7 users (admin + 6 demo
+The seed loads an idempotent demo dataset: 7 users (admin + 6 demo
 sellers), 6 categories with dynamic attribute schemas, 5 locations, 12
 listings (`AD-4821` … `AD-4777`, including pending and flagged scam items),
 conversations, reports, transactions, webhooks, and audit logs.
