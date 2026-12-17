@@ -246,7 +246,7 @@ export function ModerationView() {
           isLoading={isPending}
           getRowId={(row) => row.publicId}
           onSelectionChange={setSelectedIds}
-          bulkActions={(ids, clear) => (
+          bulkActions={() => (
             <>
               <Button
                 size="sm"

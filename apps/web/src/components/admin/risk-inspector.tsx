@@ -138,6 +138,7 @@ export function RiskInspector({
           <>
             {/* Primary image */}
             {detail.images.length > 0 ? (
+              // biome-ignore lint/performance/noImgElement: moderator image preview varies in size; plain img keeps the panel fluid
               <img
                 src={detail.images[0]?.url}
                 alt={detail.images[0]?.altText ?? detail.title}
