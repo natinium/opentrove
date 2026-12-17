@@ -8,8 +8,8 @@
  * the server instance so every call stays fully typed.
  */
 import { apiKeyClient } from "@better-auth/api-key/client";
-import { createAuthClient } from "better-auth/client";
 import { adminClient, inferAdditionalFields, phoneNumberClient } from "better-auth/client/plugins";
+import { createAuthClient } from "better-auth/react";
 import type { AuthInstance } from "./auth";
 
 export const authClient = createAuthClient({

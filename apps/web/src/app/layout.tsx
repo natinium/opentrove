@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
-
+import { AppProviders } from "@/components/providers/app-providers";
 import { OPENTROVE_THEME_SCRIPT, ThemeProvider } from "@/components/theme/theme-provider";
 
 import "./globals.css";
@@ -41,7 +41,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             is a build-time constant (see theme-provider.tsx), never user input. */}
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static, build-time theme script with no dynamic content */}
         <script dangerouslySetInnerHTML={{ __html: OPENTROVE_THEME_SCRIPT }} />
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <AppProviders>{children}</AppProviders>
+        </ThemeProvider>
       </body>
     </html>
   );
