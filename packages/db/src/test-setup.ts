@@ -8,13 +8,14 @@
  * if a worker crashes — and stays bound to a single backend behind the
  * Neon pooler's PgBouncer transaction mode.
  */
-import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import type { OpenTroveDatabase } from "./client";
 import { getDb, getDbPool } from "./client";
 import { seedOpenTrove } from "./seed";
 
 const SETUP_LOCK_KEY = 918273645;
+
 const SETUP_TIMEOUT_MS = 30_000;
 const POLL_INTERVAL_MS = 400;
 
@@ -33,7 +34,10 @@ async function trySetupWithLock(client: {
     ]);
     if (result.rows[0]?.ok === true) {
       try {
-        const migrationsFolder = fileURLToPath(new URL("../drizzle", import.meta.url));
+        const migrationsFolder = join(
+          import.meta.dirname ? dirname(import.meta.dirname) : ".",
+          "drizzle",
+        );
         await migrate(getDb(), { migrationsFolder });
         await seedOpenTrove(getDb());
         // Commit releases the transaction-scoped advisory lock.
@@ -49,7 +53,10 @@ async function trySetupWithLock(client: {
     await sleep(POLL_INTERVAL_MS);
   } while (Date.now() < deadline);
   // Setup is idempotent — proceed unlocked rather than failing the run.
-  const migrationsFolder = fileURLToPath(new URL("../drizzle", import.meta.url));
+  const migrationsFolder = join(
+    import.meta.dirname ? dirname(import.meta.dirname) : ".",
+    "drizzle",
+  );
   await migrate(getDb(), { migrationsFolder });
   await seedOpenTrove(getDb());
   return false;
