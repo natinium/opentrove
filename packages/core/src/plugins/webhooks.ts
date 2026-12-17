@@ -11,6 +11,7 @@ import { z } from "zod";
 import { OpenTroveError } from "../errors";
 import type {
   BoostHookContext,
+  KycAfterContext,
   ListingAfterContext,
   ModerationAfterContext,
   OpenTrovePlugin,
@@ -22,9 +23,11 @@ export const WEBHOOKS_PLUGIN_ID = "opentrove-webhooks" as const;
 
 export const WEBHOOK_EVENTS = [
   "listing.created",
+  "listing.flagged",
   "listing.moderated",
   "report.created",
   "boost.paid",
+  "kyc.verified",
 ] as const;
 
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
@@ -154,6 +157,22 @@ export function webhooksPlugin(
           },
           options,
         );
+        if (ctx.decision.action === "flag") {
+          await dispatchWebhookEvent(
+            ctx.db,
+            "listing.flagged",
+            {
+              listing: {
+                id: ctx.listing.id,
+                publicId: ctx.listing.publicId,
+                title: ctx.listing.title,
+                riskScore: ctx.listing.riskScore,
+                riskReasons: ctx.listing.riskReasons,
+              },
+            },
+            options,
+          );
+        }
       },
       async onReportSubmitted(ctx: ReportHookContext) {
         await dispatchWebhookEvent(
@@ -183,6 +202,17 @@ export function webhooksPlugin(
             },
             listing: { publicId: ctx.listing.publicId, title: ctx.listing.title },
             tier: ctx.tier,
+          },
+          options,
+        );
+      },
+      async afterKycVerified(ctx: KycAfterContext) {
+        await dispatchWebhookEvent(
+          ctx.db,
+          "kyc.verified",
+          {
+            user: { id: ctx.user.id, handle: ctx.user.handle, kycStatus: ctx.user.kycStatus },
+            from: ctx.from,
           },
           options,
         );

@@ -49,12 +49,14 @@ describe("webhook HMAC-SHA256 signing", () => {
     expect(verifyWebhookSignature(SECRET, "{}", "sha256=short")).toBe(false);
   });
 
-  it("declares the four lifecycle events", () => {
+  it("declares the six lifecycle events", () => {
     expect([...WEBHOOK_EVENTS]).toEqual([
       "listing.created",
+      "listing.flagged",
       "listing.moderated",
       "report.created",
       "boost.paid",
+      "kyc.verified",
     ]);
   });
 });

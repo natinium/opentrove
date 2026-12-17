@@ -117,6 +117,14 @@ export interface BoostHookContext {
   tier: Listing["featuredTier"];
 }
 
+/** A KYC status transition (fired on admin verification). */
+export interface KycAfterContext {
+  db: OpenTroveDatabase;
+  user: User;
+  /** Previous KYC status (e.g. `pending`). */
+  from: User["kycStatus"];
+}
+
 // ---------------------------------------------------------------------------
 // Plugin mutations & lifecycle hooks
 // ---------------------------------------------------------------------------
@@ -147,6 +155,7 @@ export interface OpenTroveHooks {
   afterModerationDecision?: (ctx: ModerationAfterContext) => Promise<void>;
   onReportSubmitted?: (ctx: ReportHookContext) => Promise<void>;
   onBoostPaid?: (ctx: BoostHookContext) => Promise<void>;
+  afterKycVerified?: (ctx: KycAfterContext) => Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
@@ -224,6 +233,7 @@ export interface HookRunners {
   afterModerationDecision(ctx: ModerationAfterContext): Promise<void>;
   onReportSubmitted(ctx: ReportHookContext): Promise<void>;
   onBoostPaid(ctx: BoostHookContext): Promise<void>;
+  afterKycVerified(ctx: KycAfterContext): Promise<void>;
 }
 
 export type { Category, Listing, Report, Transaction, User };

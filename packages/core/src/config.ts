@@ -241,6 +241,11 @@ export function defineOpenTroveConfig(options: OpenTroveOptions): OpenTroveInsta
         await plugin.hooks?.onBoostPaid?.(ctx);
       }
     },
+    async afterKycVerified(ctx) {
+      for (const { plugin } of plugins.values()) {
+        await plugin.hooks?.afterKycVerified?.(ctx);
+      }
+    },
   };
 
   // Endpoint router with role enforcement.
