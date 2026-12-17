@@ -134,7 +134,8 @@ export function MyListingsTab() {
                   role="note"
                   className="rounded-md bg-rose-500/10 px-2 py-1 text-[11px] text-rose-500"
                 >
-                  Moderation: this listing was rejected.
+                  Moderation:{" "}
+                  {listing.rejectionReason ? listing.rejectionReason : "this listing was rejected."}
                 </p>
               ) : null}
               <div className="flex flex-wrap items-center gap-1.5">

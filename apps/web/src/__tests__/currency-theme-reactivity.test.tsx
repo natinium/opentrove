@@ -28,6 +28,7 @@ function fixtureListing(): ListingSearchItem {
     isNegotiable: true,
     riskScore: 98,
     attributes: {},
+    rejectionReason: null,
     viewsCount: 12,
     savesCount: 3,
     createdAt: new Date().toISOString(),

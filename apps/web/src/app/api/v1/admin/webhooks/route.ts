@@ -81,5 +81,5 @@ export const POST = apiRoute({ auth: "admin", body: webhookBodySchema }, async (
   });
 
   const { secret: _secret, ...safeWebhook } = row;
-  return created({ webhook: safeWebhook });
+  return created(safeWebhook);
 });

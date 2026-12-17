@@ -64,6 +64,8 @@ export interface SearchItem {
   isNegotiable: boolean;
   riskScore: number;
   attributes: Record<string, unknown>;
+  /** Moderator note on the latest reject decision (owner feed only). */
+  rejectionReason: string | null;
   viewsCount: number;
   savesCount: number;
   createdAt: Date;
@@ -306,6 +308,7 @@ export async function searchListings(
       isNegotiable: listings.isNegotiable,
       riskScore: listings.riskScore,
       attributes: listings.attributes,
+      rejectionReason: listings.rejectionReason,
       viewsCount: listings.viewsCount,
       savesCount: listings.savesCount,
       createdAt: listings.createdAt,
@@ -349,6 +352,7 @@ export async function searchListings(
     isNegotiable: row.isNegotiable,
     riskScore: row.riskScore,
     attributes: (row.attributes ?? {}) as Record<string, unknown>,
+    rejectionReason: row.rejectionReason ?? null,
     viewsCount: row.viewsCount,
     savesCount: row.savesCount,
     createdAt: row.createdAt,

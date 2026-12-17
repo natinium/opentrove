@@ -42,7 +42,7 @@ export const PATCH = apiRoute({ auth: "admin", body: webhookUpdateBodySchema }, 
   });
 
   const { secret: _secret, ...safeWebhook } = updated;
-  return ok({ webhook: safeWebhook });
+  return ok(safeWebhook);
 });
 
 export const DELETE = apiRoute({ auth: "admin" }, async (ctx) => {
@@ -65,5 +65,5 @@ export const DELETE = apiRoute({ auth: "admin" }, async (ctx) => {
     metadata: { url: deleted.url, events: deleted.events },
   });
 
-  return ok({ deleted: true, publicId: deleted.publicId });
+  return ok({ deleted: true, id: deleted.publicId });
 });

@@ -47,6 +47,7 @@ export const POST = apiRoute({ auth: "admin" }, async (ctx) => {
   }
 
   const delivered = Boolean((result.json as { delivered?: boolean }).delivered);
+  const statusCode = (result.json as { statusCode?: number }).statusCode;
   await writeAudit(db, {
     stream: "system",
     actorId: actor.userId,
@@ -55,7 +56,14 @@ export const POST = apiRoute({ auth: "admin" }, async (ctx) => {
     summary: `Ping to webhook ${webhook.publicId} ${delivered ? "delivered" : "not delivered"}`,
     targetType: "webhook",
     targetId: webhook.publicId,
-    metadata: { url: webhook.url, delivered },
+    metadata: { url: webhook.url, delivered, statusCode: statusCode ?? null },
   });
-  return ok(result.json);
+  // Aligned with the SDK `WebhookPingResult`: ok / statusCode / error.
+  return ok({
+    ok: delivered,
+    ...(statusCode !== undefined ? { statusCode } : {}),
+    error: delivered
+      ? null
+      : `Endpoint unreachable or answered ${statusCode ?? "without a status"}`,
+  });
 });
