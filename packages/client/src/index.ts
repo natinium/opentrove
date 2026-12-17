@@ -150,9 +150,12 @@ export interface ClientRequestOptions {
  */
 export function createOpenTroveClient(options: CreateOpenTroveClientOptions): OpenTroveClient {
   const { baseUrl } = options;
-  if (!baseUrl) {
+  if (baseUrl === undefined || baseUrl === null) {
     throw new Error("createOpenTroveClient requires a baseUrl");
   }
+  // An empty string is a valid same-origin base: every request URL stays
+  // relative (`/api/v1/...`), which is exactly what a co-located Next.js
+  // frontend wants (cookies travel, no CORS, no host hardcoding).
   const normalizedBaseUrl = baseUrl.replace(/\/+$/, "");
   const fetchImpl = options.fetch ?? globalThis.fetch;
   if (typeof fetchImpl !== "function") {
