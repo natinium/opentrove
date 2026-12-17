@@ -61,6 +61,7 @@ export interface SearchItem {
   status: string;
   featured: boolean;
   featuredTier: string;
+  isNegotiable: boolean;
   riskScore: number;
   attributes: Record<string, unknown>;
   viewsCount: number;
@@ -302,6 +303,7 @@ export async function searchListings(
       status: listings.status,
       featured: listings.featured,
       featuredTier: listings.featuredTier,
+      isNegotiable: listings.isNegotiable,
       riskScore: listings.riskScore,
       attributes: listings.attributes,
       viewsCount: listings.viewsCount,
@@ -344,6 +346,7 @@ export async function searchListings(
     status: row.status,
     featured: row.featured,
     featuredTier: row.featuredTier,
+    isNegotiable: row.isNegotiable,
     riskScore: row.riskScore,
     attributes: (row.attributes ?? {}) as Record<string, unknown>,
     viewsCount: row.viewsCount,
