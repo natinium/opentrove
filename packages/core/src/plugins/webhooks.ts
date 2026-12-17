@@ -249,6 +249,7 @@ export function webhooksPlugin(
           const signature = signWebhookPayload(secret, body);
 
           let delivered: boolean | undefined;
+          let statusCode: number | undefined;
           if (input.data.url) {
             try {
               const response = await fetch(input.data.url, {
@@ -261,6 +262,7 @@ export function webhooksPlugin(
                 body,
                 signal: AbortSignal.timeout(options.timeoutMs),
               });
+              statusCode = response.status;
               delivered = response.ok;
             } catch {
               delivered = false;
@@ -274,6 +276,7 @@ export function webhooksPlugin(
               signature,
               payload,
               delivered,
+              statusCode,
             },
           };
         },
