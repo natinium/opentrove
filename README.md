@@ -23,16 +23,14 @@ skills — engineered in one pnpm + Turborepo monorepo.
 
 ## Highlights
 
-- **Deep Nebula + Royal Cobalt design system** — a full shadcn/ui CSS token
-  contract (light `#F7F8FC`/`#010094`, dark `#000008`/`#080523`/`#4F46E5`)
-  with `Space Grotesk`, `Geist`, and `Geist Mono`, the faceted gem mark, and
-  zero-flash theming.
+- **Marketplace core** — a plugin-driven trust engine, moderation pipeline,
+  and hybrid full-text + typo-tolerant search on Neon Postgres.
 - **Live multi-currency** — `USD`, `ETB`, `EUR`, `GBP` baked into the core
   contracts from day one.
 - **Monorepo quality gates** — Biome v2, Husky + lint-staged, Commitlint with
   an enforced scope vocabulary, and Vitest via modern `test.projects`.
-- **Fumadocs portal** — `apps/docs` shares the exact OpenTrove tokens, ships
-  Orama-powered search, and will grow into the full reference (Phase 7).
+- **Fumadocs portal** — `apps/docs` ships Orama-powered search and will grow
+  into the full reference (Phase 7).
 - **Agent-first** — dual-role MCP server (`@opentrove/mcp`) plus agent skills
   following the open `agentskills.io` `SKILL.md` standard.
 
@@ -40,9 +38,9 @@ skills — engineered in one pnpm + Turborepo monorepo.
 
 | Path              | Package             | Purpose                                                                             |
 | ----------------- | ------------------- | ----------------------------------------------------------------------------------- |
-| `apps/web`        | `web`               | Storefront — Next.js 16 (App Router, Turbopack), shadcn/ui, OpenTrove tokens        |
-| `apps/docs`       | `docs`              | Documentation portal — Next.js 16 + Fumadocs with OpenTrove theming                 |
-| `packages/core`   | `@opentrove/core`   | Declarative `defineOpenTrove` config, brand tokens, plugin + trust engine contracts |
+| `apps/web`        | `web`               | Storefront — Next.js 16 (App Router, Turbopack) with shadcn/ui                    |
+| `apps/docs`       | `docs`              | Documentation portal — Next.js 16 + Fumadocs                                      |
+| `packages/core`   | `@opentrove/core`   | Declarative config, plugin + trust engine, hybrid search, currency, storage       |
 | `packages/db`     | `@opentrove/db`     | Neon Postgres + Drizzle data layer (Phase 2)                                        |
 | `packages/client` | `@opentrove/client` | Typed SDK for REST API v1 (Phase 3)                                                 |
 | `packages/mcp`    | `@opentrove/mcp`    | Dual-role MCP server: Buyers/Sellers + Admin Ops (Phase 6)                          |
@@ -81,8 +79,8 @@ pnpm lint:ci      # Biome lint + format checks (CI mode)
 pnpm test         # full Vitest suite
 ```
 
-See the docs portal's [Introduction](apps/docs/content/docs/index.mdx) for
-package-manager alternatives (`npm`, `bun`) and Docker plans.
+See the docs portal's [Introduction](https://opentrove-docs.vercel.app/docs)
+for package-manager alternatives (`npm`, `bun`) and Docker plans.
 
 ## Deployment
 
