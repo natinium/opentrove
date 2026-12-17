@@ -1,0 +1,297 @@
+"use client";
+
+import type { CategoryItem } from "@opentrove/client";
+import { BadgeCheck, LayoutGrid, List, SlidersHorizontal, X } from "lucide-react";
+/**
+ * URL-synced filter toolbar: condition, price band, verified-sellers-only,
+ * dynamic category attribute facets, sort, grid/list density, and a
+ * "Clear filters" reset. All changes rewrite the `?` query string.
+ */
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { filterableAttributes, urlWithPatch } from "@/lib/search-params";
+
+const SORTS = [
+  { value: "featured", label: "Featured First" },
+  { value: "newest", label: "Newest" },
+  { value: "price_asc", label: "Price: Low to High" },
+  { value: "price_desc", label: "Price: High to Low" },
+  { value: "popular", label: "Most Viewed" },
+];
+
+const CONDITIONS = [
+  { value: "new", label: "New" },
+  { value: "like_new", label: "Like New" },
+  { value: "good", label: "Good" },
+  { value: "fair", label: "Fair" },
+  { value: "for_parts", label: "For Parts" },
+];
+
+export function FilterToolbar({
+  searchParams,
+  categories,
+  view,
+  onViewChange,
+}: Readonly<{
+  searchParams: URLSearchParams;
+  categories: CategoryItem[];
+  view: "grid" | "list";
+  onViewChange: (view: "grid" | "list") => void;
+}>) {
+  const router = useRouter();
+  const go = (url: string) => router.push(url);
+  const activeCategorySlug = searchParams.get("category");
+  const activeCategory = categories.find((category) => category.slug === activeCategorySlug);
+  const facets = filterableAttributes(activeCategory);
+  const hasFilters = [...searchParams.keys()].some((key) => key !== "sort" && key !== "cursor");
+
+  const patch = (entry: Record<string, string | null>) => urlWithPatch(searchParams, entry);
+
+  return (
+    <section aria-label="Filters" className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+      <div className="flex flex-col gap-3 rounded-xl border border-border/70 bg-card/60 p-3 sm:p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <SlidersHorizontal aria-hidden="true" className="size-4 text-muted-foreground" />
+
+          <Select
+            value={searchParams.get("condition") ?? "any"}
+            onValueChange={(value) => go(patch({ condition: value === "any" ? null : value }))}
+          >
+            <SelectTrigger size="sm" className="w-32" aria-label="Condition filter">
+              <SelectValue placeholder="Condition" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="any">Any Condition</SelectItem>
+              {CONDITIONS.map((condition) => (
+                <SelectItem key={condition.value} value={condition.value}>
+                  {condition.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <form
+            className="flex items-center gap-1.5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const data = new FormData(event.currentTarget);
+              const min = String(data.get("min") ?? "");
+              const max = String(data.get("max") ?? "");
+              go(patch({ minPrice: min || null, maxPrice: max || null }));
+            }}
+          >
+            <Input
+              name="min"
+              type="number"
+              min={0}
+              placeholder="Min $"
+              defaultValue={
+                searchParams.get("minPrice") ? Number(searchParams.get("minPrice")) / 100 : ""
+              }
+              aria-label="Minimum price in dollars"
+              className="h-8 w-20 text-xs"
+            />
+            <span className="text-xs text-muted-foreground">–</span>
+            <Input
+              name="max"
+              type="number"
+              min={0}
+              placeholder="Max $"
+              defaultValue={
+                searchParams.get("maxPrice") ? Number(searchParams.get("maxPrice")) / 100 : ""
+              }
+              aria-label="Maximum price in dollars"
+              className="h-8 w-20 text-xs"
+            />
+            <Button type="submit" variant="secondary" size="sm" className="h-8">
+              Go
+            </Button>
+          </form>
+
+          <span className="flex cursor-pointer items-center gap-2 rounded-full border border-border/70 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/40">
+            <Switch
+              size="sm"
+              checked={searchParams.get("verifiedOnly") === "true"}
+              onCheckedChange={(checked) => go(patch({ verifiedOnly: checked ? "true" : null }))}
+            />
+            <BadgeCheck aria-hidden="true" className="size-3.5 text-emerald-500" />
+            Verified Sellers Only
+          </span>
+
+          <div className="ml-auto flex items-center gap-2">
+            <Select
+              value={searchParams.get("sort") ?? "featured"}
+              onValueChange={(value) => go(patch({ sort: value }))}
+            >
+              <SelectTrigger size="sm" className="w-44" aria-label="Sort order">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SORTS.map((sort) => (
+                  <SelectItem key={sort.value} value={sort.value}>
+                    {sort.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <div className="flex items-center rounded-md border border-border/70 p-0.5">
+              <Button
+                variant={view === "grid" ? "secondary" : "ghost"}
+                size="icon"
+                aria-label="Grid view"
+                aria-pressed={view === "grid"}
+                className="size-7"
+                onClick={() => onViewChange("grid")}
+              >
+                <LayoutGrid aria-hidden="true" className="size-3.5" />
+              </Button>
+              <Button
+                variant={view === "list" ? "secondary" : "ghost"}
+                size="icon"
+                aria-label="List view"
+                aria-pressed={view === "list"}
+                className="size-7"
+                onClick={() => onViewChange("list")}
+              >
+                <List aria-hidden="true" className="size-3.5" />
+              </Button>
+            </div>
+
+            {hasFilters ? (
+              <Button variant="ghost" size="sm" asChild className="text-muted-foreground">
+                <a href="/" aria-label="Clear all filters">
+                  <X aria-hidden="true" className="size-3.5" />
+                  Clear
+                </a>
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Dynamic category attribute facets */}
+        {facets.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
+            <span className="text-xs font-medium text-muted-foreground">
+              {activeCategory?.name} facets
+            </span>
+            {facets.map((facet) => {
+              if (facet.type === "select" && facet.options?.length) {
+                return (
+                  <Select
+                    key={facet.key}
+                    value={searchParams.get(`attr_${facet.key}`) ?? "any"}
+                    onValueChange={(value) =>
+                      go(patch({ [`attr_${facet.key}`]: value === "any" ? null : value }))
+                    }
+                  >
+                    <SelectTrigger size="sm" className="h-8 w-40 text-xs" aria-label={facet.label}>
+                      <SelectValue placeholder={facet.label} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="any">{facet.label}: Any</SelectItem>
+                      {facet.options.map((option) => (
+                        <SelectItem key={option} value={option}>
+                          {option}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                );
+              }
+              if (facet.type === "number") {
+                return (
+                  <form
+                    key={facet.key}
+                    className="flex items-center gap-1"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const data = new FormData(event.currentTarget);
+                      const min = String(data.get("min") ?? "");
+                      const max = String(data.get("max") ?? "");
+                      go(
+                        patch({
+                          [`attr_${facet.key}_min`]: min || null,
+                          [`attr_${facet.key}_max`]: max || null,
+                        }),
+                      );
+                    }}
+                  >
+                    <Label htmlFor={`facet-${facet.key}`} className="sr-only">
+                      {facet.label}
+                    </Label>
+                    <Input
+                      id={`facet-${facet.key}`}
+                      name="min"
+                      type="number"
+                      placeholder={`${facet.label} min`}
+                      aria-label={`${facet.label} minimum`}
+                      className="h-8 w-28 text-xs"
+                    />
+                    <span className="text-xs text-muted-foreground">–</span>
+                    <Input
+                      name="max"
+                      type="number"
+                      placeholder="max"
+                      aria-label={`${facet.label} maximum`}
+                      className="h-8 w-20 text-xs"
+                    />
+                    <Button type="submit" variant="secondary" size="sm" className="h-8">
+                      Set
+                    </Button>
+                  </form>
+                );
+              }
+              if (facet.type === "boolean") {
+                return (
+                  <span
+                    key={facet.key}
+                    className="flex cursor-pointer items-center gap-2 rounded-full border border-border/70 px-3 py-1.5 text-xs text-muted-foreground"
+                  >
+                    <Switch
+                      size="sm"
+                      checked={searchParams.get(`attr_${facet.key}`) === "true"}
+                      onCheckedChange={(checked) =>
+                        go(patch({ [`attr_${facet.key}`]: checked ? "true" : null }))
+                      }
+                    />
+                    {facet.label}
+                  </span>
+                );
+              }
+              return (
+                <form
+                  key={facet.key}
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const data = new FormData(event.currentTarget);
+                    const value = String(data.get("value") ?? "");
+                    go(patch({ [`attr_${facet.key}`]: value || null }));
+                  }}
+                >
+                  <Input
+                    name="value"
+                    placeholder={facet.label}
+                    aria-label={facet.label}
+                    defaultValue={searchParams.get(`attr_${facet.key}`) ?? ""}
+                    className="h-8 w-36 text-xs"
+                  />
+                </form>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
