@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@opentrove/db": "workspace:*",
+    "@vercel/blob": "^2.9.0",
     "drizzle-orm": "0.45.4",
     "zod": "^4.6.7"
   },

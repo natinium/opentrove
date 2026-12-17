@@ -18,6 +18,10 @@ export interface StorageUploadResult {
 export interface StorageClientTokenInput {
   keyPrefix?: string;
   expiresAt?: Date;
+  /** MIME allowlist enforced by the storage backend (client uploads). */
+  allowedContentTypes?: string[];
+  /** Upload size cap enforced by the storage backend, in bytes. */
+  maximumSizeInBytes?: number;
 }
 
 export interface StorageClientTokenResult {

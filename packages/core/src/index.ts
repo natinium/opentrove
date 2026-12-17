@@ -123,6 +123,7 @@ export {
   type StorageUploadInput,
   type StorageUploadResult,
 } from "./storage";
+export { VercelBlobStorage } from "./storage-vercel";
 export {
   type AttributeValidation,
   buildCategoryAttributeSchema,
