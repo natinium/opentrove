@@ -1,0 +1,1 @@
+ALTER TABLE "apikey" DROP COLUMN "user_id";

@@ -24,6 +24,7 @@ import {
   reports,
   transactions,
   user,
+  userPreferences,
   webhooks,
 } from "./schema/index";
 
@@ -344,6 +345,58 @@ const USER_SEED = [
 
 const cat = (slug: string): string => seedUuid(`category:${slug}`);
 const loc = (slug: string): string => seedUuid(`location:${slug}`);
+
+/**
+ * Per-user storefront preferences (Phase 3). Keyed by the deterministic
+ * seed user ids, so reruns stay no-ops via `onConflictDoNothing`.
+ */
+const USER_PREFERENCES_SEED = [
+  {
+    userId: "usr_opentrove_admin",
+    preferredCurrency: "USD" as const,
+    defaultLocation: "Addis Ababa, ET",
+    searchRadiusKm: 50,
+    compactCards: true,
+    theme: "dark" as const,
+  },
+  {
+    userId: "usr_elena_vance",
+    preferredCurrency: "USD" as const,
+    defaultLocation: "San Francisco, CA",
+    searchRadiusKm: 25,
+  },
+  {
+    userId: "usr_marcus_chen",
+    preferredCurrency: "USD" as const,
+    defaultLocation: "New York, NY",
+    searchRadiusKm: 30,
+  },
+  {
+    userId: "usr_soren_lindqvist",
+    preferredCurrency: "USD" as const,
+    defaultLocation: "Austin, TX",
+    searchRadiusKm: 100,
+  },
+  {
+    userId: "usr_dawit_bekele",
+    preferredCurrency: "ETB" as const,
+    defaultLocation: "Addis Ababa, ET",
+    searchRadiusKm: 15,
+    compactCards: true,
+  },
+  {
+    userId: "usr_liam_oconnor",
+    preferredCurrency: "EUR" as const,
+    defaultLocation: "London, UK",
+    searchRadiusKm: 40,
+  },
+  {
+    userId: "usr_nova_deals_hub",
+    preferredCurrency: "USD" as const,
+    defaultLocation: "New York, NY",
+    priceAlerts: false,
+  },
+] as const;
 
 /** The twelve prototype listings (AD-4821 … AD-4777). */
 const LISTING_SEED = [
@@ -889,6 +942,7 @@ const AUDIT_LOG_SEED = [
 /** Row counts asserted after seeding. */
 export interface SeedResult {
   users: number;
+  userPreferences: number;
   categories: number;
   locations: number;
   listings: number;
@@ -931,6 +985,16 @@ export async function seedOpenTrove(db: OpenTroveDatabase): Promise<SeedResult> 
     .onConflictDoNothing();
 
   const now = new Date();
+  await db
+    .insert(userPreferences)
+    .values(
+      USER_PREFERENCES_SEED.map((preferences) => ({
+        ...preferences,
+        updatedAt: now,
+      })),
+    )
+    .onConflictDoNothing();
+
   const listingsWithDefaults: NewListing[] = LISTING_SEED.map((listing) => ({
     ...listing,
     currency: "currency" in listing ? listing.currency : "USD",
@@ -986,6 +1050,7 @@ export async function seedOpenTrove(db: OpenTroveDatabase): Promise<SeedResult> 
 
   return {
     users: await count(db, "user"),
+    userPreferences: await count(db, "user_preferences"),
     categories: await count(db, "categories"),
     locations: await count(db, "locations"),
     listings: await count(db, "listings"),

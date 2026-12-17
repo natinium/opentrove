@@ -8,6 +8,20 @@
       "when": 1797423798511,
       "tag": "0000_stale_echo",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797502549733,
+      "tag": "0001_smiling_calypso",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797502557157,
+      "tag": "0002_brave_machine_man",
+      "breakpoints": true
     }
   ]
 }

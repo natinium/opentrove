@@ -8,6 +8,7 @@
  */
 import {
   boolean,
+  index,
   integer,
   jsonb,
   numeric,
@@ -36,6 +37,9 @@ export const user = pgTable("user", {
   // --- OpenTrove extensions ---
   handle: varchar("handle", { length: 40 }).notNull().unique(),
   phone: varchar("phone", { length: 32 }),
+  /** Better Auth `phoneNumber()` plugin sign-in number (OTP flows, Phase 4). */
+  phoneNumber: varchar("phone_number", { length: 32 }),
+  phoneNumberVerified: boolean("phone_number_verified").notNull().default(false),
   locationCity: varchar("location_city", { length: 80 }),
   bio: text("bio"),
   kycStatus: kycStatusEnum("kyc_status").notNull().default("unverified"),
@@ -93,31 +97,74 @@ export const verification = pgTable("verification", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
-/** Better Auth `apiKey()` plugin model — serves both users and admins. */
-export const apikey = pgTable("apikey", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  start: text("start").notNull(),
-  prefix: text("prefix").notNull(),
-  key: text("key").notNull().unique(),
+/** Better Auth `apiKey()` plugin model — serves both users and admins.
+ *
+ * Matches `@better-auth/api-key` 1.7: keys reference their owner through
+ * `referenceId` (the user id under the default `references: "user"` config)
+ * and carry a `configId` for multi-configuration setups. */
+export const apikey = pgTable(
+  "apikey",
+  {
+    id: text("id").primaryKey(),
+    /** Plugin configuration this key belongs to (default: `"default"`). */
+    configId: text("config_id").notNull().default("default"),
+    name: text("name"),
+    start: text("start"),
+    prefix: text("prefix"),
+    key: text("key").notNull(),
+    /** Owner id (`userId` under the default `references: \"user\"` config). */
+    referenceId: text("reference_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    refillInterval: integer("refill_interval"),
+    refillAmount: integer("refill_amount"),
+    lastRefillAt: timestamp("last_refill_at"),
+    enabled: boolean("enabled").notNull().default(true),
+    rateLimitEnabled: boolean("rate_limit_enabled").notNull().default(true),
+    rateLimitTimeWindow: integer("rate_limit_time_window"),
+    rateLimitMax: integer("rate_limit_max"),
+    requestCount: integer("request_count").notNull().default(0),
+    remaining: integer("remaining"),
+    lastRequest: timestamp("last_request"),
+    expiresAt: timestamp("expires_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    permissions: jsonb("permissions"),
+    metadata: jsonb("metadata"),
+  },
+  (t) => [
+    index("idx_apikey_config").on(t.configId),
+    index("idx_apikey_reference").on(t.referenceId),
+  ],
+);
+
+/**
+ * Per-user storefront preferences (Phase 3). One row per user, created
+ * lazily on first read/write; every column carries a safe default so
+ * `GET /api/v1/me/preferences` always returns a full object.
+ */
+export const userPreferences = pgTable("user_preferences", {
   userId: text("user_id")
-    .notNull()
+    .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
-  refillInterval: integer("refill_interval"),
-  refillAmount: integer("refill_amount"),
-  lastRefillAt: timestamp("last_refill_at"),
-  enabled: boolean("enabled").notNull().default(true),
-  rateLimitEnabled: boolean("rate_limit_enabled").notNull().default(true),
-  rateLimitTimeWindow: integer("rate_limit_time_window"),
-  rateLimitMax: integer("rate_limit_max"),
-  requestCount: integer("request_count").notNull().default(0),
-  remaining: integer("remaining"),
-  lastRequest: timestamp("last_request"),
-  expiresAt: timestamp("expires_at"),
+  /** ISO-4217-style code from the supported currency set (USD | ETB | EUR | GBP). */
+  preferredCurrency: varchar("preferred_currency", { length: 3 }).notNull().default("USD"),
+  /** Free-form default location label (e.g. "Addis Ababa, ET"). */
+  defaultLocation: varchar("default_location", { length: 100 }),
+  /** Marketplace search radius around the default location. */
+  searchRadiusKm: integer("search_radius_km").notNull().default(25),
+  /** Compact card density for listing grids. */
+  compactCards: boolean("compact_cards").notNull().default(false),
+  /** Theme preference: "system" | "light" | "dark". */
+  theme: varchar("theme", { length: 10 }).notNull().default("system"),
+  /** Hide phone number on listings/messages by default. */
+  maskPhone: boolean("mask_phone").notNull().default(true),
+  /** Opt into escrow-style flows when available (beta). */
+  escrowDefault: boolean("escrow_default").notNull().default(true),
+  /** Price-drop alerts for saved searches and favorites. */
+  priceAlerts: boolean("price_alerts").notNull().default(true),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-  permissions: jsonb("permissions"),
-  metadata: jsonb("metadata"),
 });
 
 export type User = typeof user.$inferSelect;
@@ -130,3 +177,5 @@ export type Verification = typeof verification.$inferSelect;
 export type NewVerification = typeof verification.$inferInsert;
 export type ApiKey = typeof apikey.$inferSelect;
 export type NewApiKey = typeof apikey.$inferInsert;
+export type UserPreferences = typeof userPreferences.$inferSelect;
+export type NewUserPreferences = typeof userPreferences.$inferInsert;
