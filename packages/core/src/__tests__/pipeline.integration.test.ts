@@ -31,7 +31,9 @@ import {
  * real webhook delivery + signature verification, moderation flows,
  * and announcement endpoints / MCP tools.
  */
-const integration = describe.skipIf(!process.env.DATABASE_URL);
+const integration = describe.skipIf(
+  !process.env.DATABASE_URL || process.env.DATABASE_URL.startsWith("file:"),
+);
 
 interface CapturedDelivery {
   body: string;

@@ -9,7 +9,9 @@ import { defineOpenTroveConfig, trustEnginePlugin, webhooksPlugin } from "../ind
  * scam listings get flagged, duplicates similarity-flagged, and clean
  * listings from KYC-verified sellers get approved.
  */
-const integration = describe.skipIf(!process.env.DATABASE_URL);
+const integration = describe.skipIf(
+  !process.env.DATABASE_URL || process.env.DATABASE_URL.startsWith("file:"),
+);
 
 /** Titles created by this suite; deleted up front so reruns stay deterministic. */
 const FIXTURE_TITLES = [

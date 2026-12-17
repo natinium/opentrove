@@ -10,7 +10,9 @@ import { defineOpenTroveConfig, searchListings } from "../index";
  * (keyset) pagination. Assertions are tolerant of listings concurrently
  * created by sibling integration suites.
  */
-const integration = describe.skipIf(!process.env.DATABASE_URL);
+const integration = describe.skipIf(
+  !process.env.DATABASE_URL || process.env.DATABASE_URL.startsWith("file:"),
+);
 
 integration("hybrid search (tsvector + pg_trgm + JSONB)", () => {
   beforeAll(async () => {
