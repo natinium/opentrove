@@ -5,7 +5,7 @@
 
 import { OpenTroveError } from "@opentrove/core";
 import type { Listing } from "@opentrove/db";
-import { getDb, listingImages, listings } from "@opentrove/db";
+import { categories, getDb, listingImages, listings, locations, user } from "@opentrove/db";
 import { eq, or, sql } from "drizzle-orm";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -46,25 +46,89 @@ export interface SerializedListingImage {
   position: number;
 }
 
+/** Public seller summary embedded in the listing detail view. */
+export interface SerializedListingSeller {
+  id: string;
+  handle: string;
+  name: string;
+  avatarBg: string;
+  kycStatus: string;
+  trustScore: number;
+  rating: string;
+  reviewsCount: number;
+  locationCity: string | null;
+  /** ISO-8601 account creation date ("member since"). */
+  memberSince: string;
+}
+
 /** Full listing view with images (used by the detail endpoint). */
 export async function serializeListing(listing: Listing): Promise<
   Listing & {
     images: SerializedListingImage[];
+    seller: SerializedListingSeller;
+    category: { slug: string; name: string; icon: string };
+    location: { slug: string; name: string } | null;
     _links: { self: string };
   }
 > {
-  const images = await getDb()
-    .select({
-      url: listingImages.url,
-      altText: listingImages.altText,
-      position: listingImages.position,
-    })
-    .from(listingImages)
-    .where(eq(listingImages.listingId, listing.id))
-    .orderBy(listingImages.position);
+  const [images, sellerRows, categoryRows, locationRows] = await Promise.all([
+    getDb()
+      .select({
+        url: listingImages.url,
+        altText: listingImages.altText,
+        position: listingImages.position,
+      })
+      .from(listingImages)
+      .where(eq(listingImages.listingId, listing.id))
+      .orderBy(listingImages.position),
+    getDb()
+      .select({
+        id: user.id,
+        handle: user.handle,
+        name: user.name,
+        avatarBg: user.avatarBg,
+        kycStatus: user.kycStatus,
+        trustScore: user.trustScore,
+        rating: user.rating,
+        reviewsCount: user.reviewsCount,
+        locationCity: user.locationCity,
+        createdAt: user.createdAt,
+      })
+      .from(user)
+      .where(eq(user.id, listing.userId))
+      .limit(1),
+    getDb()
+      .select({ slug: categories.slug, name: categories.name, icon: categories.icon })
+      .from(categories)
+      .where(eq(categories.id, listing.categoryId))
+      .limit(1),
+    listing.locationId
+      ? getDb()
+          .select({ slug: locations.slug, name: locations.name })
+          .from(locations)
+          .where(eq(locations.id, listing.locationId))
+          .limit(1)
+      : Promise.resolve([]),
+  ]);
+  const seller = sellerRows[0];
+  if (!seller) throw OpenTroveError.notFound("Listing seller not found");
   return {
     ...listing,
     images,
+    seller: {
+      id: seller.id,
+      handle: seller.handle,
+      name: seller.name,
+      avatarBg: seller.avatarBg,
+      kycStatus: seller.kycStatus,
+      trustScore: seller.trustScore,
+      rating: seller.rating,
+      reviewsCount: seller.reviewsCount,
+      locationCity: seller.locationCity,
+      memberSince: seller.createdAt.toISOString(),
+    },
+    category: categoryRows[0] ?? { slug: "", name: "Uncategorized", icon: "tag" },
+    location: locationRows[0] ?? null,
     _links: { self: `/api/v1/listings/${listing.publicId}` },
   };
 }

@@ -47,9 +47,20 @@ function parseAttributesFilter(
   return result;
 }
 
-export const GET = apiRoute({ auth: "none", query: searchListingsQuerySchema }, async (ctx) => {
+export const GET = apiRoute({ auth: "optional", query: searchListingsQuerySchema }, async (ctx) => {
   const { opentrove } = ctx;
   const q = ctx.query;
+  // `mine=true` switches the feed to the actor's own listings in every
+  // status (profile "My Listings"); anonymous callers get a 401. A public
+  // `sellerId` filter keeps the approved-only storefront feed.
+  let sellerId = q.sellerId;
+  let ownerScope: "mine" | undefined;
+  if (q.mine) {
+    const actor = ctx.actor;
+    if (!actor) throw OpenTroveError.unauthorized();
+    sellerId = actor.userId;
+    ownerScope = "mine";
+  }
   const result = await opentrove.services.search.run({
     q: q.q,
     categorySlug: q.category,
@@ -58,6 +69,8 @@ export const GET = apiRoute({ auth: "none", query: searchListingsQuerySchema }, 
     minPriceCents: q.minPrice,
     maxPriceCents: q.maxPrice,
     verifiedOnly: q.verifiedOnly ?? false,
+    sellerId,
+    ownerScope,
     attributes: parseAttributesFilter(q.attributes),
     sort: q.sort,
     limit: q.limit,

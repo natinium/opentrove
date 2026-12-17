@@ -16,12 +16,19 @@ import { type NextRequest, NextResponse } from "next/server";
 /** Page prefixes that require at least an optimistic session cookie. */
 const PROTECTED_PREFIXES = ["/profile", "/settings", "/post", "/dashboard", "/admin"];
 
-export default function proxy(request: NextRequest): NextResponse {
-  const { pathname } = request.nextUrl;
-  const needsCookie = PROTECTED_PREFIXES.some(
+/** Shape of the protected listing-edit route (`/listings/<id>/edit`). */
+const LISTING_EDIT_RE = /^\/listings\/[^/]+\/edit$/;
+
+function isProtected(pathname: string): boolean {
+  if (LISTING_EDIT_RE.test(pathname)) return true;
+  return PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
-  if (needsCookie && !getSessionCookie(request)) {
+}
+
+export default function proxy(request: NextRequest): NextResponse {
+  const { pathname } = request.nextUrl;
+  if (isProtected(pathname) && !getSessionCookie(request)) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth/sign-in";
     url.search = "";
@@ -38,5 +45,6 @@ export const config = {
     "/post/:path*",
     "/dashboard/:path*",
     "/admin/:path*",
+    "/listings/:path*/edit",
   ],
 };

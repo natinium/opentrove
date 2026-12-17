@@ -70,6 +70,13 @@ export const searchListingsQuerySchema = z.object({
     .enum(["true", "false"])
     .transform((v) => v === "true")
     .optional(),
+  /** Restrict results to one seller's listings (public seller pages). */
+  sellerId: z.uuid().optional(),
+  /** Authenticated: the actor's own listings in ANY status (My Listings). */
+  mine: z
+    .enum(["true", "false"])
+    .transform((v) => v === "true")
+    .optional(),
   attributes: z.string().optional(), // JSON-encoded AttributeFilter map
   sort: z.enum(SEARCH_SORTS).default("relevance"),
   limit: z.coerce.number().int().min(1).max(50).default(20),
