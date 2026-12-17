@@ -31,6 +31,15 @@ export interface SearchInput {
   maxPriceCents?: number;
   /** Only listings from KYC-verified sellers. */
   verifiedOnly?: boolean;
+  /** Restrict results to one seller's listings (public seller pages). */
+  sellerId?: string;
+  /**
+   * Owner scope: return ALL statuses (pending, flagged, sold, …) for the
+   * authenticated owner instead of the public approved-only feed. Route
+   * handlers are responsible for only enabling this for the actor's own
+   * `sellerId` — never for arbitrary sellers.
+   */
+  ownerScope?: "mine";
   /** Dynamic JSONB attribute filters keyed by attribute key. */
   attributes?: Record<string, AttributeFilter>;
   sort?: SearchSort;
@@ -199,7 +208,16 @@ export async function searchListings(
   const q = input.q?.trim();
   const sort: SearchSort = input.sort ?? (q ? "relevance" : "featured");
 
-  const conditions: SQL[] = [eq(listings.status, "approved")];
+  const conditions: SQL[] = [];
+
+  // Public feeds show approved listings only; the owner scope (the
+  // authenticated seller's "My Listings" tab) sees every status.
+  if (input.ownerScope !== "mine") {
+    conditions.push(eq(listings.status, "approved"));
+  }
+  if (input.sellerId) {
+    conditions.push(eq(listings.userId, input.sellerId));
+  }
 
   if (q) {
     const fullText = sql`${listings.searchVector} @@ websearch_to_tsquery('english', ${q})`;
