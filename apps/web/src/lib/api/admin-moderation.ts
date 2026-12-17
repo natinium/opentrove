@@ -27,7 +27,8 @@ import { writeAudit } from "@/lib/api/admin-audit";
 import { requireListing } from "@/lib/api/listings";
 
 /** All moderation-plane actions (core service actions plus admin extras). */
-export type AdminDecisionAction = "approve" | "reject" | "flag" | "pause" | "feature" | "delete";
+export type AdminDecisionAction =
+  "approve" | "reject" | "flag" | "pause" | "feature" | "unfeature" | "delete";
 
 /** One decision request, shared by the single and batch endpoints. */
 export interface AdminDecisionInput {
@@ -49,7 +50,6 @@ export interface AdminDecisionOutcome {
 
 /** Featured window applied by `action: "feature"`. */
 const FEATURE_WINDOW_MS = 7 * 86_400_000;
-
 async function loadSettingsContext(db: OpenTroveDatabase): Promise<PlatformSettingsContext | null> {
   const [row] = await db
     .select()
@@ -84,7 +84,7 @@ export async function applyAdminDecision(
 ): Promise<Listing> {
   const listing = await requireListing(input.listingId);
 
-  if (input.action !== "feature" && input.action !== "delete") {
+  if (input.action !== "feature" && input.action !== "unfeature" && input.action !== "delete") {
     const result = await decideModeration(db, hooks, {
       listingId: listing.id,
       action: input.action,
@@ -112,9 +112,37 @@ export async function applyAdminDecision(
     return deleted;
   }
 
-  const now = new Date();
+  if (input.action === "unfeature") {
+    // Remove any boost/spotlight placement (audited; organic listings stay).
+    const [updated] = await db
+      .update(listings)
+      .set({
+        featured: false,
+        featuredTier: "standard",
+        featuredUntil: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(listings.id, listing.id))
+      .returning();
+    if (!updated) {
+      throw OpenTroveError.notFound(`Listing ${listing.publicId} not found`);
+    }
+    await writeAudit(db, {
+      stream: "moderation",
+      actorId: actor.userId,
+      actorLabel: actor.handle,
+      action: "listing.unfeatured",
+      summary: `Listing ${listing.publicId} removed from ${listing.featuredTier} placement`,
+      targetType: "listing",
+      targetId: listing.publicId,
+      metadata: { from: listing.featuredTier },
+    });
+    return updated;
+  }
+
+  const now = () => new Date();
   const tier = input.tier ?? "featured";
-  const featuredUntil = new Date(now.getTime() + FEATURE_WINDOW_MS);
+  const featuredUntil = new Date(now().getTime() + FEATURE_WINDOW_MS);
   const [updated] = await db
     .update(listings)
     .set({
@@ -123,24 +151,25 @@ export async function applyAdminDecision(
       featuredUntil,
       // Featuring publishes a pending listing; other statuses stay as-is.
       ...(listing.status === "pending"
-        ? { status: "approved", publishedAt: listing.publishedAt ?? now }
+        ? { status: "approved", publishedAt: listing.publishedAt ?? now() }
         : {}),
-      updatedAt: now,
+      updatedAt: now(),
     })
     .where(eq(listings.id, listing.id))
     .returning();
   if (!updated) {
     throw OpenTroveError.notFound(`Listing ${listing.publicId} not found`);
   }
+  const until = featuredUntil.toISOString();
   await writeAudit(db, {
     stream: "moderation",
     actorId: actor.userId,
     actorLabel: actor.handle,
     action: "listing.featured",
-    summary: `Listing ${listing.publicId} featured (${tier}) until ${featuredUntil.toISOString()}`,
+    summary: `Listing ${listing.publicId} featured (${tier}) until ${until}`,
     targetType: "listing",
     targetId: listing.publicId,
-    metadata: { tier, until: featuredUntil.toISOString(), from: listing.status },
+    metadata: { tier, until, from: listing.status },
   });
   await hooks.afterModerationDecision({
     db,

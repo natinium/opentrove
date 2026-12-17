@@ -615,9 +615,9 @@ export interface AdminOverview {
   /** Share of users with `kycStatus === "verified"` (0-1). */
   kycVerifiedRatio: number;
   /** Top cities by active listing count. */
-  cityLiquidity: Array<{ name: string; slug: string; count: number }>;
+  cityLiquidity: Array<{ name: string; slug: string; count: number; gmvCents: number }>;
   /** Active listing counts per category. */
-  categoryShares: Array<{ slug: string; name: string; count: number }>;
+  categoryShares: Array<{ slug: string; name: string; count: number; gmvCents: number }>;
   /** Boost (billing ledger) revenue windows. */
   boostRevenue: { "7d": number; "30d": number; "90d": number };
   /** Daily marketplace velocity over the trailing 90 days (oldest first). */
@@ -636,7 +636,8 @@ export interface AdminOverview {
 }
 
 /** Moderation actions (`moderationDecisionBodySchema`, superset of core's). */
-export type ModerationAction = "approve" | "reject" | "flag" | "pause" | "feature" | "delete";
+export type ModerationAction =
+  "approve" | "reject" | "flag" | "pause" | "feature" | "unfeature" | "delete";
 
 /** Body for `admin.decideModeration` (`moderationDecisionBodySchema`). */
 export interface ModerationDecision {
@@ -762,7 +763,7 @@ export interface AdminReportsParams {
 
 /** Result of `admin.reports` (envelope meta carries total/page/pageSize). */
 export interface AdminReportsResult {
-  items: ReportRecord[];
+  items: AdminReportRecord[];
   total?: number;
   page?: number;
   pageSize?: number;
@@ -779,7 +780,7 @@ export interface AdminTransactionsParams {
 
 /** Result of `admin.transactions` (envelope meta carries total/page/pageSize). */
 export interface AdminTransactionsResult {
-  items: TransactionRecord[];
+  items: AdminTransactionRecord[];
   total?: number;
   page?: number;
   pageSize?: number;
@@ -896,6 +897,24 @@ export interface AuditLogRecord {
   targetId: string;
   metadata: Record<string, unknown>;
   createdAt: string;
+}
+
+/** Joined display columns the admin reports table adds to a report row. */
+export interface AdminReportRecord extends ReportRecord {
+  /** Joined reported listing public id (e.g. `AD-4821`). */
+  listingPublicId: string | null;
+  /** Joined reported listing title. */
+  listingTitle: string | null;
+  /** Joined reporter handle (e.g. `@elena`). */
+  reporterHandle: string | null;
+}
+
+/** Joined display columns the admin billing table adds to a ledger row. */
+export interface AdminTransactionRecord extends TransactionRecord {
+  /** Joined boosted listing public id (null when the listing was removed). */
+  listingPublicId: string | null;
+  /** Joined payer handle (e.g. `@dawit`). */
+  userHandle: string | null;
 }
 
 /** Outgoing webhook event names (`WEBHOOK_EVENTS` in core). */

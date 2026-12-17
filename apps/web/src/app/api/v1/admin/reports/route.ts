@@ -4,7 +4,7 @@
  * GET — the abuse-report inbox: filter by status and severity, newest
  * first, joined with the reported listing's public id and title.
  */
-import { getDb, listings, reports } from "@opentrove/db";
+import { getDb, listings, user as reporter, reports } from "@opentrove/db";
 import { and, desc, eq, getTableColumns, type SQL, sql } from "drizzle-orm";
 import { ok } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
@@ -32,9 +32,11 @@ export const GET = apiRoute({ auth: "admin", query: adminReportsQuerySchema }, a
       ...getTableColumns(reports),
       listingPublicId: listings.publicId,
       listingTitle: listings.title,
+      reporterHandle: reporter.handle,
     })
     .from(reports)
     .innerJoin(listings, eq(reports.listingId, listings.id))
+    .innerJoin(reporter, eq(reports.reporterId, reporter.id))
     .where(where)
     .orderBy(desc(reports.createdAt))
     .limit(query.pageSize)

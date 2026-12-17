@@ -210,7 +210,7 @@ export const uploadDeleteBodySchema = z.object({
 
 /** Admin: single moderation decision (`POST /api/v1/admin/moderation/[id]/decide`). */
 export const moderationDecisionBodySchema = z.object({
-  action: z.enum(["approve", "reject", "flag", "pause", "feature", "delete"]),
+  action: z.enum(["approve", "reject", "flag", "pause", "feature", "unfeature", "delete"]),
   note: z.string().trim().max(500).optional(),
   /** Featured tier for `action: "feature"` (defaults to `featured`). */
   tier: z.enum(["featured", "spotlight"]).optional(),

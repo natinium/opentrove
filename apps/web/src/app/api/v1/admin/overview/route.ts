@@ -65,6 +65,7 @@ export const GET = apiRoute({ auth: "admin" }, async () => {
       name: locations.name,
       slug: locations.slug,
       count: sql<number>`count(*)::int`,
+      gmvCents: sql<string>`coalesce(sum(${listings.priceCents}), 0)`,
     })
     .from(listings)
     .innerJoin(locations, eq(listings.locationId, locations.id))
@@ -78,6 +79,7 @@ export const GET = apiRoute({ auth: "admin" }, async () => {
       slug: categories.slug,
       name: categories.name,
       count: sql<number>`count(*)::int`,
+      gmvCents: sql<string>`coalesce(sum(${listings.priceCents}), 0)`,
     })
     .from(listings)
     .innerJoin(categories, eq(listings.categoryId, categories.id))
@@ -179,8 +181,6 @@ export const GET = apiRoute({ auth: "admin" }, async () => {
       queueCount: queueRow?.count ?? 0,
       openReports: openReportsRow?.count ?? 0,
       kycVerifiedRatio: totalUsers > 0 ? (kycRow?.verified ?? 0) / totalUsers : 0,
-      cityLiquidity,
-      categoryShares,
       boostRevenue: {
         "7d": Number(boostRow?.last7d ?? 0),
         "30d": Number(boostRow?.last30d ?? 0),
@@ -193,6 +193,14 @@ export const GET = apiRoute({ auth: "admin" }, async () => {
         avgAgeHours: Math.round(Number(slaRow?.avgAgeHours ?? 0) * 10) / 10,
         oldestAgeHours: Math.round(Number(slaRow?.oldestAgeHours ?? 0) * 10) / 10,
       },
+      cityLiquidity: cityLiquidity.map((row) => ({
+        ...row,
+        gmvCents: Number(row.gmvCents),
+      })),
+      categoryShares: categoryShares.map((row) => ({
+        ...row,
+        gmvCents: Number(row.gmvCents),
+      })),
     },
     { generatedAt: new Date().toISOString() },
   );
