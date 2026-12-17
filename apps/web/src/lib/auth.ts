@@ -77,9 +77,11 @@ function buildAuth() {
     },
     plugins: [
       admin({
-        // Staff vocabulary is `user | moderator | admin`; moderators act
-        // through /api/v1/admin/* and the Better Auth admin APIs.
-        adminRoles: ["admin", "moderator"],
+        // Platform roles are `user | moderator | admin`; the Better Auth
+        // admin APIs (ban, impersonation, user listing) are restricted to
+        // `admin` — moderators act through `/api/v1/admin/*`, which gates
+        // both staff roles in `requireAdmin()`.
+        adminRoles: ["admin"],
         defaultRole: "user",
       }),
       phoneNumber({
