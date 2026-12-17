@@ -6,6 +6,7 @@
  * Phase 3 cookie/bearer/API-key auth works out of the box. OpenTrove
  * marketplace extensions (handle, KYC, trust, moderation) live on `user`.
  */
+import { sql } from "drizzle-orm";
 import {
   boolean,
   index,
@@ -27,7 +28,7 @@ export const kycStatusEnum = pgEnum("kyc_status", ["unverified", "pending", "ver
  * Column names stay snake_case; Better Auth maps them via the Drizzle adapter.
  */
 export const user = pgTable("user", {
-  id: text("id").primaryKey(),
+  id: text("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
@@ -55,7 +56,7 @@ export const user = pgTable("user", {
 
 /** Better Auth `session` model (with admin impersonation support). */
 export const session = pgTable("session", {
-  id: text("id").primaryKey(),
+  id: text("id").primaryKey().default(sql`gen_random_uuid()`),
   expiresAt: timestamp("expires_at").notNull(),
   token: text("token").notNull().unique(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
@@ -70,7 +71,7 @@ export const session = pgTable("session", {
 
 /** Better Auth `account` model (credentials + OAuth links). */
 export const account = pgTable("account", {
-  id: text("id").primaryKey(),
+  id: text("id").primaryKey().default(sql`gen_random_uuid()`),
   accountId: text("account_id").notNull(),
   providerId: text("provider_id").notNull(),
   userId: text("user_id")
@@ -89,7 +90,7 @@ export const account = pgTable("account", {
 
 /** Better Auth `verification` model (email codes, reset tokens). */
 export const verification = pgTable("verification", {
-  id: text("id").primaryKey(),
+  id: text("id").primaryKey().default(sql`gen_random_uuid()`),
   identifier: text("identifier").notNull(),
   value: text("value").notNull(),
   expiresAt: timestamp("expires_at").notNull(),
@@ -105,7 +106,7 @@ export const verification = pgTable("verification", {
 export const apikey = pgTable(
   "apikey",
   {
-    id: text("id").primaryKey(),
+    id: text("id").primaryKey().default(sql`gen_random_uuid()`),
     /** Plugin configuration this key belongs to (default: `"default"`). */
     configId: text("config_id").notNull().default("default"),
     name: text("name"),

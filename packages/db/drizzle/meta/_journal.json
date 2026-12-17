@@ -22,6 +22,13 @@
       "when": 1797502557157,
       "tag": "0002_brave_machine_man",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797505126828,
+      "tag": "0003_ambiguous_lockheed",
+      "breakpoints": true
     }
   ]
 }
