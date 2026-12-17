@@ -6,7 +6,7 @@
  * and a `format=csv` export mode that streams the same filtered result as
  * a `text/csv` attachment. Categories and locations are joined for names.
  */
-import { categories, getDb, listings, locations } from "@opentrove/db";
+import { categories, getDb, listings, locations, user } from "@opentrove/db";
 import { and, asc, desc, eq, gte, ilike, lte, or, type SQL, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { ok } from "@/lib/api/response";
@@ -70,8 +70,14 @@ export const GET = apiRoute({ auth: "admin", query: adminListingsQuerySchema }, 
     location: locations.name,
     priceCents: listings.priceCents,
     riskScore: listings.riskScore,
+    riskReasons: listings.riskReasons,
+    featured: listings.featured,
+    featuredTier: listings.featuredTier,
     views: listings.viewsCount,
     createdAt: listings.createdAt,
+    sellerHandle: user.handle,
+    sellerKyc: user.kycStatus,
+    sellerTrust: user.trustScore,
   };
 
   const sortColumn = {
@@ -87,6 +93,7 @@ export const GET = apiRoute({ auth: "admin", query: adminListingsQuerySchema }, 
     .from(listings)
     .innerJoin(categories, eq(listings.categoryId, categories.id))
     .leftJoin(locations, eq(listings.locationId, locations.id))
+    .leftJoin(user, eq(listings.userId, user.id))
     .where(where);
 
   const rows = await db
@@ -94,6 +101,7 @@ export const GET = apiRoute({ auth: "admin", query: adminListingsQuerySchema }, 
     .from(listings)
     .innerJoin(categories, eq(listings.categoryId, categories.id))
     .leftJoin(locations, eq(listings.locationId, locations.id))
+    .leftJoin(user, eq(listings.userId, user.id))
     .where(where)
     .orderBy(direction, desc(listings.publicId))
     .limit(query.pageSize)

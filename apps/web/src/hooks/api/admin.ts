@@ -3,6 +3,7 @@
 import type {
   AdminAuditLogsParams,
   AdminListingsParams,
+  AdminListingsResult,
   AdminReportsParams,
   AdminTransactionsParams,
   AdminUsersParams,
@@ -64,7 +65,12 @@ export function useAdminModerationQueue() {
 export function useAdminListings(params: AdminListingsParams) {
   return useQuery({
     queryKey: ["admin", "listings", params],
-    queryFn: () => api.admin.listings(params),
+    queryFn: async (): Promise<AdminListingsResult> => {
+      // `format: "csv"` never flows through the JSON table hook; the guard
+      // narrows the SDK's `result | string` union for callers.
+      const result = await api.admin.listings(params);
+      return typeof result === "string" ? { items: [] } : result;
+    },
     placeholderData: keepPreviousData,
   });
 }

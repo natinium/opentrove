@@ -97,6 +97,8 @@ export interface AdminDataTableProps<TData, TValue> {
   getRowId?: (row: TData) => string;
   /** Renders the bulk action bar for the currently selected ids. */
   bulkActions?: (selectedIds: string[], clear: () => void) => ReactNode;
+  /** Notifies the page whenever the row selection changes. */
+  onSelectionChange?: (selectedIds: string[]) => void;
   /** Server pagination (omit for client-side pagination). */
   serverPagination?: {
     page: number;
@@ -128,6 +130,7 @@ export function AdminDataTable<TData, TValue>({
   toolbarExtra,
   getRowId,
   bulkActions,
+  onSelectionChange,
   serverPagination,
   serverSorting,
   onServerSortingChange,
@@ -143,6 +146,11 @@ export function AdminDataTable<TData, TValue>({
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
   const [searchDraft, setSearchDraft] = useState(search?.value ?? "");
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Mirror the selection upward so pages can drive their bulk mutations.
+  useEffect(() => {
+    onSelectionChange?.(Object.keys(rowSelection).filter((id) => rowSelection[id]));
+  }, [rowSelection, onSelectionChange]);
 
   // Debounce the controlled search box (server round trips).
   useEffect(() => {

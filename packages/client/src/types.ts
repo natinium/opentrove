@@ -588,6 +588,15 @@ export interface AdminListingSummary {
   riskScore: number;
   views: number;
   createdAt: string;
+  /** Trust-engine reasons attached to the current score. */
+  riskReasons?: string[];
+  /** Featured placement flags (inline spotlight toggle support). */
+  featured?: boolean;
+  featuredTier?: FeaturedTier;
+  /** Joined seller context (null when the seller was removed). */
+  sellerHandle?: string | null;
+  sellerKyc?: KycStatus | null;
+  sellerTrust?: number | null;
 }
 
 /** JSON result of `admin.listings` (envelope meta carries total/page/pageSize). */
