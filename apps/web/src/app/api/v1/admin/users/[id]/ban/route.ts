@@ -21,8 +21,6 @@ import { apiRoute } from "@/lib/api/route";
 import { banUserBodySchema } from "@/lib/api/schemas";
 import { getAuth } from "@/lib/auth";
 
-export const dynamic = "force-dynamic";
-
 /** Parses the raw request body: `undefined` when absent, `null` for a JSON null. */
 async function readBody(request: Request): Promise<unknown> {
   const text = await request.text().catch(() => "");

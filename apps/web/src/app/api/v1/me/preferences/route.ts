@@ -12,8 +12,6 @@ import { ok } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
 import { updatePreferencesBodySchema } from "@/lib/api/schemas";
 
-export const dynamic = "force-dynamic";
-
 const DEFAULT_PREFERENCES = {
   preferredCurrency: "USD",
   defaultLocation: null,

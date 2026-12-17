@@ -13,8 +13,6 @@ import { ok } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
 import { kycStatusBodySchema } from "@/lib/api/schemas";
 
-export const dynamic = "force-dynamic";
-
 export const POST = apiRoute({ auth: "admin", body: kycStatusBodySchema }, async (ctx) => {
   const actor = ctx.actor;
   if (!actor) throw OpenTroveError.unauthorized();

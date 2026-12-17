@@ -14,8 +14,6 @@ import { ok } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
 import { moderationDecisionBodySchema } from "@/lib/api/schemas";
 
-export const dynamic = "force-dynamic";
-
 export const POST = apiRoute({ auth: "admin", body: moderationDecisionBodySchema }, async (ctx) => {
   const actor = ctx.actor;
   if (!actor) throw OpenTroveError.unauthorized();

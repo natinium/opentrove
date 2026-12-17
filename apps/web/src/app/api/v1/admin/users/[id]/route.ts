@@ -13,8 +13,6 @@ import { ok } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
 import { adminUpdateUserBodySchema } from "@/lib/api/schemas";
 
-export const dynamic = "force-dynamic";
-
 export const PATCH = apiRoute({ auth: "admin", body: adminUpdateUserBodySchema }, async (ctx) => {
   const actor = ctx.actor;
   if (!actor) throw OpenTroveError.unauthorized();

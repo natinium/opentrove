@@ -11,8 +11,6 @@ import { requireListing } from "@/lib/api/listings";
 import { ok } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
 
-export const dynamic = "force-dynamic";
-
 export const DELETE = apiRoute(
   { auth: "required", permission: "favorites:write", rateLimit: { limit: 30, windowMs: 60_000 } },
   async (ctx) => {

@@ -16,8 +16,6 @@ import { created, ok } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
 import { webhookBodySchema } from "@/lib/api/schemas";
 
-export const dynamic = "force-dynamic";
-
 const WEBHOOK_COLUMNS = {
   id: webhooks.id,
   publicId: webhooks.publicId,

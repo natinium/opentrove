@@ -10,8 +10,6 @@ import { apiRoute } from "@/lib/api/route";
 import { boostListingBodySchema } from "@/lib/api/schemas";
 import { requireOwnershipOrAdmin } from "@/lib/permissions";
 
-export const dynamic = "force-dynamic";
-
 export const POST = apiRoute(
   {
     auth: "required",

@@ -7,8 +7,6 @@
 import type { NextRequest } from "next/server";
 import { getAuth } from "@/lib/auth";
 
-export const dynamic = "force-dynamic";
-
 async function handle(request: NextRequest): Promise<Response> {
   return getAuth().handler(request);
 }

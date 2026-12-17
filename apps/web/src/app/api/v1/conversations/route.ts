@@ -13,8 +13,6 @@ import { created, ok } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
 import { startConversationBodySchema } from "@/lib/api/schemas";
 
-export const dynamic = "force-dynamic";
-
 export const GET = apiRoute({ auth: "required", permission: "conversations:read" }, async (ctx) => {
   const actor = ctx.actor;
   if (!actor) throw OpenTroveError.unauthorized();

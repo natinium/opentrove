@@ -13,8 +13,6 @@ import { ok } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
 import { adminUpdateCategoryBodySchema } from "@/lib/api/schemas";
 
-export const dynamic = "force-dynamic";
-
 export const PATCH = apiRoute(
   { auth: "admin", body: adminUpdateCategoryBodySchema },
   async (ctx) => {

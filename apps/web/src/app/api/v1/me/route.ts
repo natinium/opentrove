@@ -15,8 +15,6 @@ import { apiRoute } from "@/lib/api/route";
 import { updateMeBodySchema } from "@/lib/api/schemas";
 import { getAuth } from "@/lib/auth";
 
-export const dynamic = "force-dynamic";
-
 async function withPreferences<T extends Record<string, unknown>>(profile: T, userId: string) {
   const [preferences] = await getDb()
     .select()

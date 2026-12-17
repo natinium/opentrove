@@ -6,6 +6,4 @@
 import { NextResponse } from "next/server";
 import { getOpenApiDocument } from "@/lib/api/openapi";
 
-export const dynamic = "force-dynamic";
-
 export const GET = (): NextResponse => NextResponse.json(getOpenApiDocument());

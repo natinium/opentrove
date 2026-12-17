@@ -13,8 +13,6 @@ import { ok } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
 import { adminListingsQuerySchema } from "@/lib/api/schemas";
 
-export const dynamic = "force-dynamic";
-
 const CSV_COLUMNS = [
   "public_id",
   "title",

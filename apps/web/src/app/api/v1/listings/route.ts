@@ -12,8 +12,6 @@ import { created, ok } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
 import { createListingBodySchema, searchListingsQuerySchema } from "@/lib/api/schemas";
 
-export const dynamic = "force-dynamic";
-
 function parseAttributesFilter(
   raw: string | undefined,
 ): Record<string, AttributeFilter> | undefined {

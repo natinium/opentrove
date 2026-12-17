@@ -11,8 +11,6 @@ import { ok } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
 import { uploadDeleteBodySchema } from "@/lib/api/schemas";
 
-export const dynamic = "force-dynamic";
-
 export const DELETE = apiRoute(
   {
     auth: "required",

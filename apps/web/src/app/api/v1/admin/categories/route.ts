@@ -14,8 +14,6 @@ import { created, ok } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
 import { adminCreateCategoryBodySchema } from "@/lib/api/schemas";
 
-export const dynamic = "force-dynamic";
-
 export const GET = apiRoute({ auth: "admin" }, async () => {
   const rows = await getDb()
     .select({

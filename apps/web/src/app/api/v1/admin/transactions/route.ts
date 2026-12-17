@@ -11,8 +11,6 @@ import { ok } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
 import { adminTransactionsQuerySchema } from "@/lib/api/schemas";
 
-export const dynamic = "force-dynamic";
-
 export const GET = apiRoute({ auth: "admin", query: adminTransactionsQuerySchema }, async (ctx) => {
   const query = ctx.query;
   const db = getDb();

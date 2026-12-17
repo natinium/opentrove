@@ -8,8 +8,6 @@ import { created } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
 import { reportListingBodySchema } from "@/lib/api/schemas";
 
-export const dynamic = "force-dynamic";
-
 export const POST = apiRoute(
   {
     auth: "required",

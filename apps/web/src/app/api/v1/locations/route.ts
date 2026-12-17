@@ -6,8 +6,6 @@ import { asc, eq } from "drizzle-orm";
 import { ok } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
 
-export const dynamic = "force-dynamic";
-
 export const GET = apiRoute({ auth: "none" }, async () => {
   const rows = await getDb()
     .select()

@@ -20,8 +20,6 @@ import { ok } from "@/lib/api/response";
 import type { ApiRouteContext } from "@/lib/api/route";
 import { apiRoute } from "@/lib/api/route";
 
-export const dynamic = "force-dynamic";
-
 async function dispatch(ctx: ApiRouteContext<unknown, unknown>) {
   const actor = ctx.actor;
   if (!actor) throw OpenTroveError.unauthorized();

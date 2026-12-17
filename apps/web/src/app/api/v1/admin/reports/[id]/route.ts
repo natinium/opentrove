@@ -13,8 +13,6 @@ import { ok } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
 import { resolveReportBodySchema } from "@/lib/api/schemas";
 
-export const dynamic = "force-dynamic";
-
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const PATCH = apiRoute({ auth: "admin", body: resolveReportBodySchema }, async (ctx) => {

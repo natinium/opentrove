@@ -20,8 +20,6 @@ import { apiRoute } from "@/lib/api/route";
 import { updateListingBodySchema } from "@/lib/api/schemas";
 import { requireOwnershipOrAdmin } from "@/lib/permissions";
 
-export const dynamic = "force-dynamic";
-
 function canSee(actor: { userId: string; role: string } | null, listing: Listing): boolean {
   if (isPubliclyVisible(listing)) return true;
   if (!actor) return false;

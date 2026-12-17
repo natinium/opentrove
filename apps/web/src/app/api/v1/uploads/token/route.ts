@@ -16,8 +16,6 @@ import { apiRoute } from "@/lib/api/route";
 import { UPLOAD_CONTENT_TYPES, UPLOAD_MAX_BYTES, uploadTokenBodySchema } from "@/lib/api/schemas";
 import { requireOwnershipOrAdmin } from "@/lib/permissions";
 
-export const dynamic = "force-dynamic";
-
 export const POST = apiRoute(
   {
     auth: "required",
