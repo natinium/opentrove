@@ -1,13 +1,13 @@
 /**
  * `/api/v1/favorites`
  *
- * GET    — the actor's saved listings (keyset over `favorites` join).
- * POST   — save a listing.
- * DELETE — remove a saved listing.
+ * GET  — the actor's saved listings (keyset over `favorites` join).
+ * POST — save a listing.
+ * Removing a favorite lives at `DELETE /api/v1/favorites/[listingId]`.
  */
 import { OpenTroveError } from "@opentrove/core";
 import { favorites, getDb, listings } from "@opentrove/db";
-import { and, desc, eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { requireListing } from "@/lib/api/listings";
 import { created, ok } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
@@ -58,25 +58,5 @@ export const POST = apiRoute(
       listingId: listing.id,
       publicId: listing.publicId,
     });
-  },
-);
-
-export const DELETE = apiRoute(
-  { auth: "required", permission: "favorites:write", body: favoriteBodySchema },
-  async (ctx) => {
-    const actor = ctx.actor;
-    if (!actor) throw OpenTroveError.unauthorized();
-    const listing = await requireListing(ctx.body.listingId);
-    const removed = await getDb()
-      .delete(favorites)
-      .where(and(eq(favorites.userId, actor.userId), eq(favorites.listingId, listing.id)))
-      .returning();
-    if (removed.length > 0 && (listing.savesCount ?? 0) > 0) {
-      await getDb()
-        .update(listings)
-        .set({ savesCount: listing.savesCount - 1 })
-        .where(eq(listings.id, listing.id));
-    }
-    return ok({ removed: removed.length > 0, listingId: listing.id });
   },
 );
