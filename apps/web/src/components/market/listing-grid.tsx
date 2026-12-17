@@ -20,6 +20,7 @@ export function ListingGrid({
   compact,
   view,
   isLoading,
+  isError,
   hasMore,
   onLoadMore,
   isFetchingMore,
@@ -31,6 +32,7 @@ export function ListingGrid({
   compact: boolean;
   view: "grid" | "list";
   isLoading: boolean;
+  isError?: boolean;
   hasMore: boolean;
   onLoadMore: () => void;
   isFetchingMore: boolean;
@@ -63,7 +65,19 @@ export function ListingGrid({
             ))}
       </div>
 
-      {!isLoading && listings.length === 0 ? (
+      {isError ? (
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-destructive/40 py-12 text-center">
+          <p className="font-display font-semibold">Could not load listings</p>
+          <p className="text-sm text-muted-foreground">
+            The marketplace API is unreachable. Check your connection and retry.
+          </p>
+          <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
+            Retry
+          </Button>
+        </div>
+      ) : null}
+
+      {!isLoading && !isError && listings.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border py-16 text-center">
           <PackageOpen aria-hidden="true" className="size-10 text-muted-foreground/50" />
           <div>

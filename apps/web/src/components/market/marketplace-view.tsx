@@ -46,7 +46,8 @@ export function MarketplaceView() {
           rates={rateData?.rates}
           compact={compactCards}
           view={view}
-          isLoading={search.isLoading}
+          isLoading={search.isPending}
+          isError={search.isError}
           hasMore={Boolean(search.hasNextPage)}
           isFetchingMore={search.isFetchingNextPage}
           onLoadMore={() => search.fetchNextPage()}

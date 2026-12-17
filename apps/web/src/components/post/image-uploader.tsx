@@ -26,7 +26,7 @@ const MAX_IMAGES = 6;
 /** SVG data-URL sample photos for local demo mode. */
 function samplePhoto(label: string, from: string, to: string, glyph: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="640" height="480" fill="url(#g)"/><text x="320" y="240" font-size="120" text-anchor="middle" fill="rgba(255,255,255,0.85)">${glyph}</text><text x="320" y="430" font-family="monospace" font-size="28" text-anchor="middle" fill="rgba(255,255,255,0.9)">${label}</text></svg>`;
-  return `data:image/svg+xml;base64,${btoa(svg)}`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
 export const SAMPLE_PHOTOS: DraftImage[] = [
