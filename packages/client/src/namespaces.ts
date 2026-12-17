@@ -144,6 +144,8 @@ function searchQuery(params: SearchListingsParams | undefined): Record<string, Q
     minPrice: params?.minPrice,
     maxPrice: params?.maxPrice,
     verifiedOnly: params?.verifiedOnly,
+    sellerId: params?.sellerId,
+    mine: params?.mine,
     attributes: params?.attributes,
     sort: params?.sort,
     limit: params?.limit,

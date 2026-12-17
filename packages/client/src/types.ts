@@ -139,6 +139,10 @@ export interface SearchListingsParams {
   maxPrice?: number;
   /** Only listings from KYC-verified sellers. */
   verifiedOnly?: boolean;
+  /** Restrict results to one seller's listings (public seller pages). */
+  sellerId?: string;
+  /** Authenticated: the actor's own listings in ANY status (My Listings). */
+  mine?: boolean;
   /**
    * Dynamic attribute filters: either a pre-encoded JSON string or a filter
    * map (auto-encoded with `JSON.stringify` by the SDK).
@@ -240,9 +244,28 @@ export interface ListingImageView {
   position: number;
 }
 
-/** Full listing detail view (`ListingRecord` + images + self link). */
+/** Public seller summary embedded in the listing detail view. */
+export interface ListingSellerView {
+  id: string;
+  handle: string;
+  name: string;
+  avatarBg: string;
+  kycStatus: string;
+  trustScore: number;
+  /** Numeric rating serialized as a string (Postgres `numeric` column). */
+  rating: string;
+  reviewsCount: number;
+  locationCity: string | null;
+  /** ISO-8601 account creation date ("member since"). */
+  memberSince: string;
+}
+
+/** Full listing detail view (record + gallery + seller + catalog summaries). */
 export interface ListingDetail extends ListingRecord {
   images: ListingImageView[];
+  seller: ListingSellerView;
+  category: { slug: string; name: string; icon: string };
+  location: { slug: string; name: string } | null;
   _links: { self: string };
 }
 
