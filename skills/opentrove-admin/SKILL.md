@@ -1,10 +1,10 @@
 ---
 
 name: opentrove-admin
-description: Guides AI agents through OpenTrove admin operations - triaging the moderation queue, checking risk scores, resolving abuse reports, issuing KYC badges, and publishing storefront banners through the opentrove-ops control plane (Admin MCP tools). Use when a user administers, moderates, or operates an OpenTrove marketplace.
+description: Guides AI agents through OpenTrove admin operations - triaging the moderation queue, checking risk scores, resolving abuse reports, issuing KYC badges, banning abusive accounts, and publishing storefront announcements through the opentrove-ops control plane (Admin MCP tools). Use when a user administers, moderates, or operates an OpenTrove marketplace.
 license: MIT
 metadata:
-version: 0.1.0
+version: 0.2.0
 standard: agentskills.io/1.3.4
 compat: - opentrove-mcp >= 0.2.0
 ---
@@ -13,57 +13,75 @@ compat: - opentrove-mcp >= 0.2.0
 
 This skill turns an AI agent into an OpenTrove marketplace operator working
 through the `opentrove-ops` admin control plane: the 11-module admin UI,
-its admin-scoped MCP tools, and the webhook surface.
+its admin-scoped MCP tools (`opentrove-mcp`, Phase 6), and the webhook
+surface.
 
 ## Prerequisites
 
-- An `opentrove-mcp` connection with the `admin` role (admin scopes are
-  disjoint from user scopes).
-- Admin actions are auditable: every decision should reference the item,
-  user, and evidence you acted on.
+- An `opentrove-mcp` connection with an **admin or moderator** API key.
+  Admin keys see every user tool (search, trust, chat) PLUS the ops
+  toolset; user keys never see admin tools.
+- Admin actions are auditable: every decision lands in the audit log with
+  your identity — reference the item, user, and evidence you acted on.
+- Full per-tool argument and result shapes: see
+  [references/tools.md](references/tools.md).
 
-## Capabilities
+## Capabilities (live MCP tools)
 
-- **Moderation queue** - `[MCP: moderation:queue]` / `moderation:resolve` -
-  review flagged listings and ads awaiting approval.
-- **Risk assessment** - `[MCP: risk:read]` - read the risk engine's score
-  breakdown for a user or listing (trust history, velocity, signals).
-- **Abuse reports** - `[MCP: abuse:reports]` - triage, investigate, and
-  resolve incoming reports.
-- **KYC badges** - `[MCP: kyc:badges]` - verify identity documents and issue
-  or revoke verification badges that feed the trust engine.
-- **Storefront banners** - `[MCP: banners:publish]` - publish or schedule
-  marketplace-wide banners and announcements.
-- **User management** - `[MCP: users:manage]` - suspend, reinstate, or
-  inspect accounts.
-- **Analytics** - `[MCP: analytics:read]` - pull Chart.js-ready aggregates
-  from the Bento analytics dashboard.
+- **Moderation queue** — `list_moderation_queue` (`moderation:queue`) /
+  `decide_listing` (`moderation:resolve`): review pending/flagged listings
+  (risk-score ascending) and apply approve / reject / flag / pause
+  decisions through the core pipeline (webhooks + audit included).
+- **Risk dossiers** — `get_listing_risk` (`risk:read`): score, matched
+  signals, similarity flags, seller trust profile, and the audit trail for
+  one listing.
+- **Abuse reports** — `list_reports` / `resolve_report` (`abuse:reports`):
+  triage community reports (status/severity filters) and resolve or
+  dismiss them with a note.
+- **KYC badges** — `set_kyc_status` (`kyc:badges`): issue or revoke
+  verification; `verified` lifts trust to a floor of 85 automatically.
+- **User management** — `list_users` / `ban_user` / `unban_user`
+  (`users:manage`): search accounts, ban (with reason + optional window,
+  sessions revoked), reinstate.
+- **Analytics** — `platform_overview` / `list_audit_logs`
+  (`analytics:read`): live KPIs (users, listings by status, open reports,
+  messaging volume, 24h audit events) and the ops audit tail.
+- **Announcements (plugin)** — `publish_announcement`
+  (`banners:publish` domain, admin-only) / `get_current_announcement`.
+
+Resources: `opentrove://status`, `opentrove://admin/reports` (admin-only),
+plus the public catalog resources.
 
 ## Workflow: moderation triage
 
-1. Open `moderation:queue` and sort by risk score (descending) and age.
-2. For each item, read the full context: `risk:read` breakdown, the
-   listing's content, and the reporter's history when present.
-3. Classify the item: approve, request edits, delist, or escalate to a
-   human admin for legal or safety issues.
-4. Record the decision via `moderation:resolve` with a short rationale.
-   Decisions without rationale are rejected by the API.
-5. If the item implicates an account (repeat offenses), check
-   `abuse:reports` for a pattern before acting on the user.
+1. Open `list_moderation_queue` (already risk-score ascending) and take
+   the oldest high-risk items first.
+2. For each item, pull `get_listing_risk` for the full dossier: matched
+   scam keywords, similarity flags, seller trust, moderation history.
+3. Classify: `approve`, `reject` (with a note — it becomes the seller's
+   visible rejection reason), `flag`, or `pause`.
+4. Apply via `decide_listing` with a short rationale; the audit trail and
+   webhook dispatch happen server-side.
+5. If the item implicates an account (repeat offenses), check `list_users`
+   and the account's pattern before escalating to `ban_user`.
 
 ## Workflow: KYC badge issuance
 
-1. Request the pending verifications via `kyc:badges`.
-2. Verify the submitted documents against the account's details (name,
-   country, document type).
-3. Issue the badge with `kyc:badges` (approve) or reject with a reason.
-4. Revocations must cite the triggering report or trust-engine event.
+1. Find the account with `list_users` (by handle/email).
+2. Verify the submitted documents against the account details (name,
+   country, document type) — outside MCP, in the ops UI or documents
+   pipeline.
+3. Issue with `set_kyc_status { status: "verified" }` (trust floor 85) or
+   reset with `pending` / `unverified` plus a note.
+4. Revocations must cite the triggering report or trust-engine event in
+   the audit trail.
 
-## Workflow: publishing a storefront banner
+## Workflow: publishing a storefront announcement
 
-1. Draft the banner copy and call-to-action link.
-2. Confirm scheduling window (timezone-aware) and audience.
-3. Publish with `banners:publish`; verify on the storefront within a minute.
+1. Draft the announcement message and optional link.
+2. Publish with `publish_announcement` (the plugin's admin MCP tool).
+3. Verify on the storefront or via `get_current_announcement` within a
+   minute.
 
 ## Best practices
 
@@ -73,13 +91,17 @@ its admin-scoped MCP tools, and the webhook surface.
   prioritization aid, not a verdict.
 - Keep human review for anything involving payments, legal threats, or
   protected classes.
-- All state-changing admin calls are logged server-side with your session
-  identity - do not share admin sessions across operators.
+- All state-changing admin calls are logged server-side with your key's
+  identity — do not share admin keys across operators; mint one per
+  operator.
 
 ## Error handling
 
-- Missing scope errors: the session role is `user`, not `admin`.
-- Protected-resource errors: the target belongs to another operator's active
-  case; coordinate before acting.
+- `FORBIDDEN: tool "..." requires the admin role`: the key resolves to a
+  regular user; reconnect with an admin/moderator key.
+- `FORBIDDEN: API key lacks the "scope"`: the key is scoped; mint an
+  unrestricted admin key or add the missing scope.
+- Protected-resource errors: the target belongs to another operator's
+  active case; coordinate before acting.
 - Webhook replay issues: re-deliver from the admin webhooks module rather
   than refiring the source event.
