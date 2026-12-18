@@ -11,6 +11,7 @@ import { Save } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import { AdminMcpConnectCard } from "@/components/admin/mcp-connect-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -245,6 +246,9 @@ export function SettingsView() {
           </ul>
         </CardContent>
       </Card>
+
+      {/* Wire an AI agent into the ops plane */}
+      <AdminMcpConnectCard />
     </div>
   );
 }

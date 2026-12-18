@@ -11,6 +11,7 @@ import { Moon, Palette, ShieldCheck, Sun, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { ApiKeysPanel } from "@/components/account/api-keys-panel";
+import { McpConnectCard } from "@/components/account/mcp-connect-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -364,6 +365,9 @@ export function SettingsView() {
 
       {/* Developer & MCP API keys */}
       <ApiKeysPanel />
+
+      {/* Connect AI agents to the dual-role MCP server */}
+      <McpConnectCard />
     </div>
   );
 }
