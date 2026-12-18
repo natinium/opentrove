@@ -101,7 +101,15 @@ function buildAuth() {
       bearer(),
       // `ot_`-prefixed keys so `Authorization: Bearer ot_...` and the
       // `x-api-key` header both identify machine credentials.
-      apiKey({ defaultPrefix: "ot_" }),
+      // Better Auth's stock per-key verification budget is 10 requests
+      // per DAY, which silently throttles scripted SDK/MCP usage after
+      // the 10th call. Keys are the machine surface for /api/v1 and
+      // /api/mcp: the per-route Postgres limiters own abuse control, so
+      // this budget only needs to absorb verification bursts.
+      apiKey({
+        defaultPrefix: "ot_",
+        rateLimit: { enabled: true, timeWindow: 60_000, maxRequests: 120 },
+      }),
       openAPI(),
       // Shares cookies with the Next.js handler — keep it last.
       nextCookies(),
