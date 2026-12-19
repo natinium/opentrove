@@ -8,7 +8,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "openapi:export": "tsx scripts/export-openapi.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "bench:http": "tsx scripts/bench-http.ts"
   },
   "dependencies": {
     "@better-auth/api-key": "^1.7.30",
@@ -51,7 +52,8 @@
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "^5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "web-vitals": "^6.2.3"
   },
   "packageManager": "pnpm@12.29.0"
 }
