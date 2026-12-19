@@ -1,0 +1,97 @@
+/**
+ * Storefront & search journeys: seeded grid, announcement strip, category
+ * filter, pg_trgm typo-recovery search, currency switch, theme toggle, and
+ * the listing detail page with the seller trust card.
+ */
+import { expect, test } from "@playwright/test";
+
+import { collectPageErrors } from "./helpers";
+
+test.describe("Storefront & search", () => {
+  test("home renders the seeded marketplace with announcement strip and listings", async ({
+    page,
+  }) => {
+    const getErrors = collectPageErrors(page);
+    await page.goto("/");
+
+    // Seeded announcement strip is live.
+    await expect(page.getByText(/zero listing fees during launch week/i)).toBeVisible();
+
+    // Seeded listing grid shows the prototype inventory.
+    await expect(page.getByText("AD-4821").first()).toBeVisible();
+
+    // Category rail includes the seeded categories.
+    await expect(page.getByRole("link", { name: "Electronics" }).first()).toBeVisible();
+
+    expect(getErrors()).toEqual([]);
+  });
+
+  test("clicking the Electronics category filters the grid", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: "Electronics" }).first().click();
+    await expect(page).toHaveURL(/category=electronics/);
+    await expect(page.getByText("AD-4821").first()).toBeVisible();
+    // A non-electronics prototype listing is filtered out (Porsche 911 is Vehicles).
+    await expect(page.getByText("AD-4808")).toHaveCount(0);
+  });
+
+  test("typo search 'Makbook' recovers the MacBook Pro via pg_trgm fuzzy matching", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const search = page.getByRole("textbox", { name: "Search listings" });
+    await search.fill("Makbook");
+    await search.press("Enter");
+
+    await expect(page).toHaveURL(/q=Makbook/);
+    await expect(page.getByText("MacBook Pro").first()).toBeVisible();
+  });
+
+  test("switching display currency USD -> ETB re-renders prices", async ({ page }) => {
+    await page.goto("/");
+    const firstPrice = page.locator('[data-testid="listing-price"]').first();
+    await expect(firstPrice).toBeVisible();
+    const usdText = await firstPrice.textContent();
+
+    await page.getByRole("combobox", { name: "Change display currency" }).click();
+    await page.getByRole("option", { name: "ETB" }).click();
+
+    await expect(firstPrice).toContainText("ETB");
+    expect(await firstPrice.textContent()).not.toEqual(usdText);
+  });
+
+  test("theme toggle flips the Deep Nebula dark class on <html>", async ({ page }) => {
+    await page.goto("/");
+    const root = page.locator("html");
+    const startedDark = await root.evaluate((element) => element.classList.contains("dark"));
+
+    await page.getByRole("button", { name: /Switch to (light|dark) theme/ }).click();
+
+    const toggle = page.getByRole("button", { name: /Switch to (light|dark) theme/ });
+    await expect(root).toHaveClass(startedDark ? /^(?!.*\bdark\b).*$/ : /dark/);
+    // The toggle label now offers the opposite direction.
+    await expect(toggle).toHaveAttribute(
+      "aria-label",
+      startedDark ? "Switch to dark theme" : "Switch to light theme",
+    );
+
+    // And back again — round trip works.
+    await toggle.click();
+    await expect(root).toHaveClass(startedDark ? /dark/ : /^(?!.*\bdark\b).*$/);
+  });
+
+  test("opening AD-4821 shows the listing detail with specs and seller trust card", async ({
+    page,
+  }) => {
+    const getErrors = collectPageErrors(page);
+    await page.goto("/listings/AD-4821");
+
+    await expect(page.getByText("MacBook Pro").first()).toBeVisible();
+    // Dynamic category attributes compiled from the Electronics schema.
+    await expect(page.getByText("Chip / CPU")).toBeVisible();
+    // Seller trust card with risk/verification surface.
+    await expect(page.getByText(/Trust Score|Seller trust/i).first()).toBeVisible();
+
+    expect(getErrors()).toEqual([]);
+  });
+});

@@ -1,0 +1,76 @@
+/**
+ * Admin control-plane journeys: the 403 RBAC gate for regular users, the
+ * Bento overview with Chart.js canvases, the moderation queue with the
+ * seeded flagged listing, and the storefront announcement publisher.
+ */
+import { expect, test } from "@playwright/test";
+
+import { collectPageErrors, demoSignIn } from "./helpers";
+
+const SEEDED_BANNER =
+  "Welcome to the OpenTrove beta — zero listing fees during launch week. Trade safely: keep payments on-platform.";
+
+test.describe("Admin control plane", () => {
+  test("regular user visiting /admin is blocked by the RBAC gate", async ({ page }) => {
+    await demoSignIn(page, "Elena (SF)");
+    await page.goto("/admin");
+    await expect(page.getByText("403 — Access Denied")).toBeVisible();
+    await expect(page.getByRole("link", { name: /back to/i })).toBeVisible();
+  });
+
+  test("admin sign-in opens the Bento overview with Chart.js canvases and a clean console", async ({
+    page,
+  }) => {
+    const getErrors = collectPageErrors(page);
+    await demoSignIn(page, "Demo Admin");
+    await page.goto("/admin");
+
+    await expect(page.getByText("Storefront Notice Banner")).toBeVisible();
+    const canvases = page.locator("canvas");
+    await expect(canvases.first()).toBeVisible();
+    expect(await canvases.count()).toBeGreaterThanOrEqual(2);
+    expect(getErrors()).toEqual([]);
+  });
+
+  test("moderation queue shows the seeded flagged listing AD-4777 with risk score 8", async ({
+    page,
+  }) => {
+    await demoSignIn(page, "Demo Admin");
+    await page.goto("/admin/moderation");
+
+    await expect(page.getByText("AD-4777").first()).toBeVisible();
+    // Seeded scam listing carries riskScore 8 (< 50) with scam-keyword reasons.
+    await expect(page.getByText(/wire transfer/i).first()).toBeVisible();
+    await expect(page.getByText("8").first()).toBeVisible();
+  });
+
+  test("publishing then restoring the announcement updates the storefront strip", async ({
+    page,
+  }) => {
+    await demoSignIn(page, "Demo Admin");
+
+    // Capture the seeded strip text, then publish an E2E banner.
+    await page.goto("/");
+    await expect(page.getByText(/zero listing fees during launch week/i)).toBeVisible();
+
+    await page.goto("/admin");
+    const bannerInput = page.getByLabel("Announcement text");
+    await bannerInput.fill("E2E banner: Playwright announcement cutover verified");
+    await page.getByRole("button", { name: "Publish" }).click();
+    await expect(page.getByText(/banner published/i)).toBeVisible();
+
+    await page.goto("/");
+    await expect(
+      page.getByText("E2E banner: Playwright announcement cutover verified"),
+    ).toBeVisible();
+
+    // Restore the seeded banner so the showcase keeps its copy.
+    await page.goto("/admin");
+    await page.getByLabel("Announcement text").fill(SEEDED_BANNER);
+    await page.getByRole("button", { name: "Publish" }).click();
+    await expect(page.getByText(/banner published/i)).toBeVisible();
+
+    await page.goto("/");
+    await expect(page.getByText(/zero listing fees during launch week/i)).toBeVisible();
+  });
+});
