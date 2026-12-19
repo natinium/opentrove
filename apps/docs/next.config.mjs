@@ -6,6 +6,12 @@ const withMDX = createMDX();
 const config = {
   reactStrictMode: true,
   transpilePackages: ["@opentrove/core"],
+  // The OpenAPI artifact is read from disk at build time by the openapi
+  // server; make sure it is traced into any function bundle that re-reads it
+  // at runtime (e.g. the OpenAPI playground document resolution).
+  outputFileTracingIncludes: {
+    "/**": ["./openapi/**"],
+  },
   turbopack: {
     rules: {
       "*.css": {

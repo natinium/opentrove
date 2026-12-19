@@ -12,7 +12,18 @@ import { docsLlms } from "../../../lib/source.ts";
  * The `src/proxy.ts` of this app rewrites requests carrying
  * `Accept: text/markdown` here transparently, so agents that ask for
  * Markdown negotiation get clean docs instead of HTML.
+ *
+ * Every store path is prerendered at build time (`force-static` +
+ * `generateStaticParams` over `docsLlms.files()`) — the corpus render
+ * requires the build-time loader context.
  */
+export const dynamic = "force-static";
+
+export async function generateStaticParams(): Promise<Array<{ path: string[] }>> {
+  const files = await docsLlms.files();
+  return files.map((file) => ({ path: file.replace(/^\//, "").split("/") }));
+}
+
 export const GET = async (
   _request: NextRequest,
   ctx: { params: Promise<{ path?: string[] }> },
