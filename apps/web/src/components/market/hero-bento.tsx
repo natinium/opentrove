@@ -78,7 +78,7 @@ export function HeroBento({ totalListings }: Readonly<{ totalListings: number | 
             variant="secondary"
             className="border-0 aurora-gradient text-primary-foreground"
           >
-            <Link href="/sign-in">
+            <Link href="/auth/sign-in">
               <PlayCircle aria-hidden="true" className="size-4" />
               Try the Live Demo
             </Link>
