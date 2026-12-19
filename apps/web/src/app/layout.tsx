@@ -20,13 +20,55 @@ const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
 });
 
+const SITE_URL = "https://opentrove-web.vercel.app";
+const DOCS_URL = "https://opentrove-docs.vercel.app/docs";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "opentrove — Open-source local commerce, refined.",
     template: "%s — opentrove",
   },
   description:
     "A modular, plugin-driven, open-source peer-to-peer classifieds platform with an independent docs portal, typed SDK, dual-role MCP server, and agent skills.",
+  applicationName: "opentrove",
+  keywords: [
+    "classifieds",
+    "marketplace",
+    "peer-to-peer",
+    "open source",
+    "Next.js",
+    "MCP",
+    "Postgres",
+    "Ethiopia",
+  ],
+  authors: [{ name: "opentrove contributors" }],
+  openGraph: {
+    type: "website",
+    url: SITE_URL,
+    siteName: "opentrove",
+    title: "opentrove — Open-source local commerce, refined.",
+    description:
+      "A modular, plugin-driven, open-source peer-to-peer classifieds platform: hybrid Postgres search, a trust engine, an admin control plane, a dual-role MCP server, and typed SDKs.",
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "opentrove — Open-source local commerce, refined.",
+    description:
+      "A modular, plugin-driven, open-source peer-to-peer classifieds platform: hybrid Postgres search, a trust engine, an admin control plane, a dual-role MCP server, and typed SDKs.",
+  },
+  alternates: {
+    canonical: SITE_URL,
+    types: {
+      "text/plain": `${DOCS_URL.replace("/docs", "")}/llms.txt`,
+    },
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large" },
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
