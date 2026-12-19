@@ -6,8 +6,6 @@ import type { MetadataRoute } from "next";
  */
 const SITE_URL = "https://opentrove-web.vercel.app";
 
-export const dynamic = "force-static";
-
 export default function sitemap(): MetadataRoute.Sitemap {
   const routes = ["", "/brand", "/listings", "/sellers", "/auth/sign-in", "/auth/sign-up"];
 

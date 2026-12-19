@@ -9,8 +9,6 @@ import { source } from "@/lib/source";
  */
 const SITE_URL = "https://opentrove-docs.vercel.app";
 
-export const dynamic = "force-static";
-
 export default function sitemap(): MetadataRoute.Sitemap {
   const pages = source.getPages().map((page) => ({
     url: `${SITE_URL}${page.url}`,
