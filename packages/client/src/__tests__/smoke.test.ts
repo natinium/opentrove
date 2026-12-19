@@ -9,7 +9,9 @@ describe("@opentrove/client", () => {
     expect(client.apiVersion).toBe("v1");
   });
 
-  it("requires a baseUrl", () => {
-    expect(() => createOpenTroveClient({ baseUrl: "" })).toThrow(/baseUrl/u);
+  it("accepts an empty baseUrl for same-origin (relative) requests", () => {
+    const client = createOpenTroveClient({ baseUrl: "" });
+    expect(client.baseUrl).toBe("");
+    expect(client.apiVersion).toBe("v1");
   });
 });

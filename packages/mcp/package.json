@@ -1,6 +1,6 @@
 {
   "name": "@opentrove/mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Dual-role opentrove MCP server: buyer/seller user tools plus admin ops tools.",
@@ -9,9 +9,19 @@
   },
   "scripts": {
     "build": "tsc --noEmit",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "mcp:stdio": "tsx src/cli.ts"
+  },
+  "dependencies": {
+    "@better-auth/api-key": "^1.7.30",
+    "@opentrove/core": "workspace:*",
+    "@opentrove/db": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "dotenv": "^18.0.10",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   }

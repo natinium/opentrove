@@ -1,0 +1,87 @@
+name: E2E
+
+# The OpenTrove E2E suite runs against DEPLOYED targets (Vercel preview or
+# production), not a locally booted server: the storefront needs the Neon
+# database and Blob storage, and CI runners only have CI-mode (DB-less)
+# credentials. Trigger it manually after a preview deployment is READY, or
+# nightly against production.
+on:
+  workflow_dispatch:
+    inputs:
+      web_url:
+        description: "Storefront base URL to test"
+        default: "https://opentrove-web.vercel.app"
+        required: false
+      docs_url:
+        description: "Docs portal base URL to test"
+        default: "https://opentrove-docs.vercel.app"
+        required: false
+  schedule:
+    # Nightly production smoke at 03:17 UTC.
+    - cron: "17 3 * * *"
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  e2e:
+    name: Playwright journeys
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Resolve target URLs
+        id: targets
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "web=https://opentrove-web.vercel.app" >> "$GITHUB_OUTPUT"
+            echo "docs=https://opentrove-docs.vercel.app" >> "$GITHUB_OUTPUT"
+          else
+            echo "web=${{ github.event.inputs.web_url }}" >> "$GITHUB_OUTPUT"
+            echo "docs=${{ github.event.inputs.docs_url }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Wait for the storefront target
+        run: |
+          for attempt in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "${{ steps.targets.outputs.web }}")
+            if [ "$code" = "200" ]; then echo "storefront ready ($code)"; exit 0; fi
+            echo "attempt $attempt: HTTP $code — retrying in 10s"; sleep 10;
+          done
+          echo "storefront target never returned 200"; exit 1
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter web exec playwright install --with-deps chromium
+
+      - name: Run E2E journeys
+        working-directory: apps/web
+        env:
+          PLAYWRIGHT_BASE_URL: ${{ steps.targets.outputs.web }}
+          PLAYWRIGHT_DOCS_BASE_URL: ${{ steps.targets.outputs.docs }}
+        run: pnpm exec playwright test
+
+      - name: Upload traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: apps/web/test-results/
+          retention-days: 7

@@ -1,0 +1,123 @@
+---
+title: Dual-Role MCP Server
+description: Connect Claude, Cursor, or any MCP client to opentrove — 12 user tools, 11 admin tools, plugin tools, and 5 opentrove:// resources over HTTP or stdio.
+---
+
+opentrove ships an MCP (Model Context Protocol) server that lets AI agents
+**operate the platform directly** — search and post listings as a user, run
+the ops control plane as an admin. One server, two role scopes, two
+transports.
+
+## Role-scoped architecture
+
+Tools are scoped by the actor behind the connection (the `ot_` API key you
+authenticate with). Admin tools require an actor whose role is `admin`.
+
+**User tools (12)** — buyers/sellers:
+
+| Tool | Purpose |
+| --- | --- |
+| `whoami` | Current actor profile + role |
+| `search_listings` | Hybrid search with filters |
+| `get_listing` | Listing detail |
+| `get_seller_trust` | Seller trust card |
+| `create_listing` | Post a listing (trust engine + plugin pipeline applies) |
+| `report_listing` | Report for moderation |
+| `list_saved_items` / `save_listing` / `unsave_listing` | Favorites |
+| `list_conversations` / `get_conversation` / `send_message` | Buyer/seller chat |
+
+**Admin tools (11)** — ops control plane:
+
+| Tool | Purpose |
+| --- | --- |
+| `platform_overview` | KPIs (GMV, status mix, reports, KYC) |
+| `list_moderation_queue` | Pending + flagged listings with risk scores |
+| `get_listing_risk` | Trust-engine evidence for one listing |
+| `decide_listing` | Apply a moderation decision |
+| `list_reports` / `resolve_report` | Abuse queue |
+| `list_users` / `set_kyc_status` / `ban_user` / `unban_user` | User lifecycle |
+| `list_audit_logs` | Append-only admin trail |
+
+Plugins contribute extra tools (announcements ships
+`publish_announcement`), and 5 **resources** are exposed for context:
+`opentrove://status`, `opentrove://categories`, `announcement://current`,
+`listing://{ref}`, `opentrove://admin/reports`.
+
+## Option A — Remote Streamable HTTP
+
+Point any MCP client at the storefront deployment:
+
+```text
+URL:      https://<your-opentrove-host>/api/mcp
+Method:   POST (Streamable HTTP JSON-RPC)
+Auth:     Authorization: Bearer ot_...  (or x-api-key: ot_...)
+```
+
+The transport is rate-limited (120 requests/min/actor) and resolves the
+actor via the same `resolveApiActor()` pipeline as the REST API — session
+cookies, bearer tokens, and `ot_` keys all work.
+
+## Option B — Local stdio CLI
+
+Run the server locally against your instance:
+
+```bash
+pnpm --filter @opentrove/mcp mcp:stdio -- --api-key ot_...
+# or
+OPENTROVE_API_KEY=ot_... npx tsx packages/mcp/src/cli.ts
+```
+
+The CLI needs the repo-root `.env.local` (it performs direct DB lookups for
+actor resolution with `defaultKeyHasher`).
+
+## Claude Desktop
+
+Add to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "opentrove": {
+      "command": "pnpm",
+      "args": ["--filter", "@opentrove/mcp", "mcp:stdio", "--api-key", "ot_..."]
+    }
+  }
+}
+```
+
+## Cursor
+
+Add an MCP server entry (stdio) in `~/.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "opentrove": {
+      "command": "pnpm",
+      "args": ["--dir", "/path/to/opentrove", "--filter", "@opentrove/mcp", "mcp:stdio", "--api-key", "ot_..."]
+    }
+  }
+}
+```
+
+Or register the remote transport with the `/api/mcp` URL + `ot_` key.
+
+## Minting a key
+
+Keys are minted in the storefront: **`/settings` → API keys**. The key
+prefix is `ot_`; its role derives from the owning account. The same key
+works for the REST API (`Authorization: Bearer` / `x-api-key`) and MCP.
+
+## Agent skills
+
+Three [agentskills.io](https://agentskills.io) skill packs ship in `skills/`,
+each with a `SKILL.md` and references that mirror the real tool contracts:
+
+| Pack | Audience | Contents |
+| --- | --- | --- |
+| `opentrove-user` | Buyer/seller agents | Listing search/post/chat workflows |
+| `opentrove-admin` | Ops agents | Moderation decisions, user lifecycle, audit |
+| `opentrove-plugin-dev` | Extension authors | Plugin contract, hooks, endpoint + MCP tool patterns |
+
+Point your agent's skills directory at the checkout and the packs activate
+automatically.

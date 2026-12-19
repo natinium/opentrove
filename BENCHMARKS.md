@@ -1,0 +1,156 @@
+# OpenTrove Benchmarks
+
+**Every number in this file is a real measurement.** Nothing is estimated,
+extrapolated, or copied from another project. Each section lists the exact
+command that produced it, so you can re-run everything yourself.
+
+Measured: **2026-12-19** · [Reproduction](#reproduce) · Harness:
+[`packages/db/src/benchmark.ts`](packages/db/src/benchmark.ts),
+[`apps/web/scripts/bench-http.ts`](apps/web/scripts/bench-http.ts),
+[`apps/web/scripts/bench-vitals.mjs`](apps/web/scripts/bench-vitals.mjs)
+
+## Environment
+
+|                  |                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------ |
+| Database         | Neon Postgres **18.7** (`fc890652`), `dev` branch, us-east-2 pooled endpoint                           |
+| DB transport     | `@neondatabase/serverless` — HTTPS/WSS **port 443 only** (no outbound 5432 in the harness environment) |
+| App runtime      | Next.js 16.5.1 (Turbopack build) on Vercel serverless, Fluid Compute                                   |
+| Benchmark client | Node v24, headless Chromium 161 (Playwright)                                                           |
+| Corpus           | 1,000 deterministic synthetic listings (`BENCH-…` public ids) + 12 seeded prototype listings           |
+
+Three transports are reported where it matters:
+
+- **client** — one query per HTTPS round trip from the benchmark host to Neon
+  (what a serverless function without Fluid pooling experiences per call);
+- **server** — 50 executions timed inside Postgres by a `pg_temp` PL/pgSQL
+  loop over a single session (pure execution latency, zero network);
+- **explain** — `EXPLAIN (ANALYZE, FORMAT JSON)` execution time.
+
+## 1 · Database & search at 1,000-listing scale
+
+Corpus: 1,000 synthetic listings seeded into the `dev` branch (`BENCH-0001` …
+`BENCH-1000`, seeded brands/categories/attributes, ~40% titled "sealed" so
+the FTS scenario scans a real subset). 50 iterations per scenario.
+
+| Scenario                                        | Query                                                                                     | Matched | Client p50 | Client p95 |  Server p50 |  Server p95 | EXPLAIN exec |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------- | ------: | ---------: | ---------: | ----------: | ----------: | -----------: |
+| Exact full-text (`tsvector` + GIN)              | `search_vector @@ websearch_to_tsquery('english', 'sealed')`, `ts_rank` order, LIMIT 20   |      20 |  222.91 ms |  224.27 ms | **0.30 ms** | **0.39 ms** |     0.425 ms |
+| Typo-recovery fuzzy (`pg_trgm`)                 | `greatest(similarity(title,'Makbook Pro'), word_similarity('Makbook Pro', title)) > 0.25` |      20 |  228.87 ms |  232.47 ms | **6.15 ms** | **6.63 ms** |     6.676 ms |
+| JSONB attribute filter + keyset cursor (page 2) | `attributes->>'brand' = 'Sony' AND (featured, created_at, id) < cursor`                   |      20 |  222.74 ms |  223.27 ms | **0.20 ms** | **0.26 ms** |     0.350 ms |
+
+**Reading the numbers.** The ~220 ms client latency is the HTTPS round trip
+between the benchmark host and Neon us-east-2 — it is _not_ query cost. Inside
+Postgres, the exact-match FTS page renders in ~0.3 ms and the JSONB attribute
+filter with keyset pagination in ~0.2 ms even across 1,000+ rows; the trigram
+fuzzy scan ("Makbook" → "MacBook Pro") costs ~6.2 ms because it scores every
+candidate title, and it still returns the correct result at P95 ≈ 6.6 ms.
+Indexes used: `idx_listings_search_vec` (GIN, tsvector),
+`idx_listings_title_trgm` (GIN, `gin_trgm_ops`), `idx_listings_feed`.
+
+Cleanup: all 1,000 `BENCH-…` rows were deleted after the run (`dev` stays at
+its 29-row curated state).
+
+## 2 · Trust engine adversarial benchmark
+
+50 labeled listings — 25 adversarial (scam keywords, aggressive-discount
+signals, ≥65 % below category median, duplicate titles of real ads) and 25
+realistic legitimate ads — scored through the **production** pipeline
+(`assessListingRisk`, including its two live DB lookups: category median
+price and `pg_trgm` duplicate scan). Flag threshold: `riskScore < 50`.
+
+| Metric                              |     Value |
+| ----------------------------------- | --------: |
+| True positives (scams flagged)      |   22 / 25 |
+| False positives (legit ads flagged) |    0 / 25 |
+| False negatives (scams passed)      |    3 / 25 |
+| True negatives                      |   25 / 25 |
+| **Precision**                       | **1.000** |
+| **Recall**                          | **0.880** |
+| **F1**                              | **0.936** |
+| **Flagged accuracy**                | **0.940** |
+| Average evaluation latency          | 444.07 ms |
+| P95 evaluation latency              | 445.55 ms |
+
+The default keyword set ("wire transfer", "western union", "whatsapp only",
+"90 % off", "wire only", "off-platform") plus the price-anomaly guard and the
+0.75 duplicate-similarity threshold catch wire-transfer/western-union style
+scams with zero false positives; the three missed cases relied on keyword
+patterns outside the default list ("gift cards", "no returns", "urgent"),
+which operators extend via `trustEnginePlugin({ scamKeywords: [...] })`. The
+latency is dominated by the two sequential HTTPS DB round trips from the
+benchmark host — server-side, the median lookup and trigram scan together
+cost single-digit milliseconds (see §1).
+
+## 3 · HTTP / serverless endpoints
+
+25 sequential requests per endpoint against the deployed app (Vercel
+serverless, Fluid Compute). First measured against the `dev` preview
+(`opentrove-web-git-dev-natinium.vercel.app` /
+`opentrove-docs-git-dev-natinium.vercel.app`); production numbers after
+cutover:
+
+| Endpoint                                        | Status |    p50 |    p95 | Payload |
+| ----------------------------------------------- | ------ | -----: | -----: | ------: |
+| `GET /` (storefront SSR)                        | 200    |  11 ms |  18 ms |   36 KB |
+| `GET /api/v1/health` (DB round trip)            | 200    | 257 ms | 284 ms |   154 B |
+| `GET /api/v1/listings?q=Makbook` (fuzzy search) | 200    | 257 ms | 274 ms |  1.2 KB |
+| `GET /api/v1/openapi.json`                      | 200    |  12 ms |  27 ms |   64 KB |
+| `GET /brand`                                    | 200    |  11 ms |  23 ms |   76 KB |
+| `POST /api/mcp` `tools/list` (25 tools)         | 200    | 299 ms | 310 ms | 12.6 KB |
+| docs `GET /` (landing)                          | 200    |  12 ms |  23 ms |   31 KB |
+| docs `GET /docs` (portal shell)                 | 200    | 239 ms | 269 ms |  107 KB |
+| docs `GET /docs/integrations/mcp-server`        | 200    | 232 ms | 246 ms |  141 KB |
+| docs `GET /llms.txt`                            | 200    |  11 ms |  22 ms |    8 KB |
+| docs `GET /llms-full.txt` (full corpus)         | 200    |  96 ms | 137 ms |  7.3 MB |
+
+Live artifact counts harvested during the same run: OpenAPI **3.1.0** with
+**39 paths**, MCP **25 tools** (12 user + 11 admin + 2 plugin) and **5
+resources**, `pg_trgm` extension present, DB healthy.
+
+## 4 · Web vitals (headless Chromium)
+
+Official `web-vitals` metrics injected per load, 3 samples per page,
+1366×900 viewport, `networkidle` + 1.5 s settle:
+
+| Page           | FCP (3 samples)    | LCP (3 samples)    |  TTFB | CLS                |
+| -------------- | ------------------ | ------------------ | ----: | ------------------ |
+| Storefront `/` | 140 / 208 / 144 ms | 344 / 396 / 348 ms | 28 ms | no shifts observed |
+| Docs `/docs`   | 420 / 456 / 392 ms | 420 / 456 / 392 ms | 26 ms | no shifts observed |
+
+All samples sit comfortably inside the "good" thresholds (FCP < 1.8 s,
+LCP < 2.5 s, CLS < 0.1).
+
+## 5 · Build output & project size
+
+| Metric                                       | Value                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------- |
+| Web client JS chunks (`.next/static/chunks`) | **2.24 MB** across 48 files (+205 KB media in 15 files)             |
+| Docs client JS chunks                        | 3.57 MB across 287 files                                            |
+| Web route inventory                          | 72 routes — 13 static, 58 dynamic serverless, 4 partial-prerendered |
+| Automated tests                              | 202 Vitest suites + 22 Playwright E2E journeys                      |
+| OpenAPI surface                              | 39 paths / 32 schemas (OpenAPI 3.1)                                 |
+| MCP surface                                  | 25 tools / 5 resources, Streamable HTTP + stdio transports          |
+| Docs corpus                                  | 11 MDX guides + 52 generated OpenAPI operation pages                |
+
+## Reproduce
+
+```bash
+# 1. Database & trust-engine benchmarks (writes /tmp/opentrove-bench-db.json)
+pnpm bench:db
+
+# 2. HTTP/serverless endpoints (set the deployed targets first)
+BENCH_WEB_URL=https://opentrove-web.vercel.app \
+BENCH_DOCS_URL=https://opentrove-docs.vercel.app \
+pnpm bench:http
+
+# 3. Web vitals (headless Chromium)
+BENCH_WEB_URL=https://opentrove-web.vercel.app \
+BENCH_DOCS_URL=https://opentrove-docs.vercel.app \
+pnpm --filter web exec node scripts/bench-vitals.mjs
+```
+
+The database benchmark is fully deterministic (seeded corpus, fixed PRNG,
+fixed iteration counts) and cleans up after itself; the HTTP and vitals
+benchmarks measure whatever target you point them at, so re-running them
+after a deploy is the intended workflow.

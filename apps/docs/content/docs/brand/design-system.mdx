@@ -1,0 +1,72 @@
+---
+title: Design System
+description: The OpenTrove Deep Nebula + Royal Cobalt brand kit — canonical color tokens, signature gradients, typography, and logo usage.
+---
+
+opentrove's visual identity is **Deep Nebula + Royal Cobalt**: near-black
+indigo canvases, a royal-cobalt action layer, and an aurora accent range.
+Every token below is exported from `@opentrove/core`
+(`BRAND_TOKENS` / `BRAND_GRADIENTS`) — the storefront, admin control plane,
+and this docs portal all consume the same constants, so what you copy here is
+what ships.
+
+## Color tokens
+
+Click any swatch to copy its HEX value. Each token is paired for light and
+dark themes.
+
+<BrandSwatchGrid />
+
+The dark palette is anchored by `#000008` (app canvas) and `#080523` (nebula
+cards); the light palette flips to `#F7F8FC` / `#FFFFFF`. The interactive
+accent `#00E7FF` and royal `#010094` anchor marketing surfaces.
+
+## Signature gradients
+
+<BrandGradientRow />
+
+- **nebula** — hero panels and the docs landing.
+- **royal** — primary actions ("Sell Item", CTA buttons).
+- **aurora** — badges and highlighted chips.
+
+## Typography
+
+| Face | Role | CSS variable |
+| --- | --- | --- |
+| **Space Grotesk** | Display headings, brand lockups | `--font-space-grotesk` |
+| **Geist** | Body and UI text | `--font-geist` |
+| **Geist Mono** | Code, prices, HEX tokens | `--font-geist-mono` |
+
+All three load via `next/font/google` in both apps and resolve through the
+Tailwind theme (`--font-heading`, `--font-sans`, `--font-mono`).
+
+```tsx
+const spaceGrotesk = Space_Grotesk({ variable: "--font-space-grotesk", subsets: ["latin"] });
+const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+```
+
+## Logo usage
+
+The wordmark is lowercase **opentrove** set in Space Grotesk Bold with
+tightened tracking. Lockups:
+
+1. **Full lockup** — wordmark + aurora gradient dot, on Deep Nebula or white.
+2. **Mark only** — the dot/`o` mark at small sizes (favicon, avatars).
+3. **Inverted** — white wordmark on `#000008`; never recolor the wordmark
+   itself.
+
+Brand metadata (`name`, `tagline` *"Open-source local commerce, refined."*,
+license, repository) is centralized in `OPENTROVE_BRAND` from
+`@opentrove/core` — import it instead of hardcoding strings.
+
+## Where tokens live
+
+| Surface | File |
+| --- | --- |
+| Canonical tokens + gradients + currencies | `packages/core/src/brand.ts` |
+| Storefront CSS variables | `apps/web/src/app/globals.css` |
+| Docs portal theme overrides | `apps/docs/src/app/globals.css` (`--color-fd-*`) |
+
+Changing a token in `brand.ts` updates every surface — the docs portal theme
+maps the same values onto Fumadocs' `--color-fd-*` variables.

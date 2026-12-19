@@ -1,0 +1,124 @@
+---
+title: Mobile SDK & Typed Client
+description: Build React Native, Flutter-backed, or any TypeScript frontend on @opentrove/client — typed namespaces, bearer/API-key auth, cursor pagination.
+---
+
+`@opentrove/client` is the typed SDK for the REST API v1 — the same package
+the storefront's client code uses. It runs anywhere TypeScript runs:
+React Native, Expo, Node scripts, edge functions, or a Flutter app's backend
+proxy.
+
+## Installation
+
+```bash
+pnpm add @opentrove/client
+# or npm / yarn equivalent
+```
+
+## Creating a client
+
+```ts
+import { createOpenTroveClient } from "@opentrove/client";
+
+const client = createOpenTroveClient({
+  baseUrl: "https://opentrove-web.vercel.app",
+  bearerToken: process.env.OPENTROVE_TOKEN, // session token or ot_ key
+});
+```
+
+`CreateOpenTroveClientOptions`:
+
+| Option | Type | Purpose |
+| --- | --- | --- |
+| `baseUrl` | `string` (required) | Deployment origin; `/api/v1` is appended per request |
+| `apiKey` | `string` | `ot_` key sent as `x-api-key` |
+| `bearerToken` | `string` | Session token or `ot_` key sent as `Authorization: Bearer` |
+| `headers` | `Record<string, string>` | Extra static headers (auth headers win conflicts) |
+| `credentials` | `RequestCredentials` | Forward cookies (`"include"` in browsers) |
+| `fetch` | `FetchLike` | Custom fetch (undici, React Native polyfills, test doubles) |
+| `timeoutMs` | `number` | Request timeout (default 15 000; `0` disables) |
+
+The SDK speaks the stable envelope contract: every response unwraps
+`{ data, meta }`; errors throw **`OpenTroveClientError`** with a typed `code`
+(`UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_ERROR`,
+`RATE_LIMITED`, `PLUGIN_REJECTED`, …) — check it with
+`isOpenTroveClientError(err)`.
+
+## Namespaces
+
+The client mirrors the API surface one namespace per domain:
+
+```ts
+// Search listings (cursor pagination)
+const page = await client.listings.search({ q: "MacBook", location: "Addis Ababa", limit: 20 });
+for (const listing of page.data) render(listing);
+if (page.meta.nextCursor) {
+  const next = await client.listings.search({ q: "MacBook", cursor: page.meta.nextCursor });
+}
+
+// Post a listing (trust engine runs server-side)
+const created = await client.listings.create({
+  title: "Sony A7 III",
+  categoryId: "…",
+  priceCents: 185000,
+  currency: "USD",
+  condition: "like_new",
+});
+
+// Favorites, chat, preferences
+await client.favorites.save({ listingId: created.data.id });
+const thread = await client.conversations.start({ listingId: created.data.id });
+await client.preferences.update({ currency: "ETB" });
+```
+
+Dynamic category schemas come from `GET /api/v1/categories` (`attributeSchema`
+included) — render forms generically or validate with the same Zod engine the
+server uses.
+
+## Flutter / native frontends
+
+Flutter, Swift, and Kotlin apps talk to the same REST contract directly:
+
+1. Sign-in via Better Auth (`POST /api/auth/sign-in/email`) → session token.
+2. Send `Authorization: Bearer <token>` on every `/api/v1` call.
+3. Or mint an `ot_` key in `/settings` and use `x-api-key` for service-level
+   access.
+
+The [OpenAPI 3.1 document](https://opentrove-web.vercel.app/api/v1/openapi.json)
+is the source of truth — codegen any client from it
+(`openapi-typescript`, `swagger-codegen`, …). The interactive
+[API reference](/docs/api-reference) documents every endpoint with schemas.
+
+## Bearer vs API key — which one?
+
+| Use case | Auth |
+| --- | --- |
+| User-facing app (login as a person) | `bearerToken` from the sign-in flow |
+| Service/script acting for one account | `apiKey` (`ot_…`) |
+| Public browsing (no account) | No auth — search/catalog endpoints are public |
+
+Both surfaces share the same permission checks server-side; API keys are
+minted and revoked per account in `/settings`.
+
+## Error handling pattern
+
+```ts
+import { isOpenTroveClientError, OpenTroveClientError } from "@opentrove/client";
+
+try {
+  await client.listings.create(payload);
+} catch (error) {
+  if (isOpenTroveClientError(error)) {
+    switch (error.code) {
+      case "VALIDATION_ERROR": showFormErrors(error.details); break;
+      case "PLUGIN_REJECTED":  showModerationReason(error.message); break;
+      case "RATE_LIMITED":     retryWithBackoff(); break;
+      default:                 throw error;
+    }
+  }
+}
+```
+
+`PLUGIN_REJECTED` is how the [trust engine](/docs/architecture/trust-engine)
+and plugins veto a request — surface `error.message` (the human-readable
+reason) to your users.

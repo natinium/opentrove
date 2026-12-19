@@ -9,10 +9,20 @@
   },
   "scripts": {
     "build": "tsc --noEmit",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "bench:trust": "tsx scripts/trust-benchmark.mts"
   },
   "devDependencies": {
+    "dotenv": "^18.0.10",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.2"
-  }
+    "vitest": "^5.1.2",
+    "tsx": "^4.23.16"
+  },
+  "dependencies": {
+    "@opentrove/db": "workspace:*",
+    "@vercel/blob": "^2.9.0",
+    "drizzle-orm": "0.45.4",
+    "zod": "^4.6.7"
+  },
+  "sideEffects": false
 }

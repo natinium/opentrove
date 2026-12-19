@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MCP_ROLE_SCOPES, type McpRole, OPENTROVE_MCP_NAME } from "../index.js";
+import { MCP_ROLE_SCOPES, type McpRole, OPENTROVE_MCP_NAME } from "../index";
 
 describe("@opentrove/mcp", () => {
   it("publishes the dual-role server name", () => {

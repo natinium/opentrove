@@ -1,0 +1,171 @@
+---
+title: Quick Start
+description: Ship your own opentrove marketplace in five minutes on Vercel, Neon, and Vercel Blob — or run the full stack locally.
+---
+
+opentrove runs entirely on free tiers: **Vercel Hobby** (app hosting), **Neon
+Free** (Postgres), and **Vercel Blob** (listing media). No Docker, no VPS, no
+credit card.
+
+## Local development
+
+<Steps>
+  <Step>
+    ### Clone and install
+
+    pnpm is the canonical package manager used by CI.
+
+    ```bash
+    git clone https://github.com/natinium/opentrove.git
+    cd opentrove
+    pnpm install
+    ```
+
+    <Tabs items={["pnpm", "npm", "bun"]}>
+      <Tab value="pnpm">
+        ```bash
+        pnpm install
+        pnpm dev
+        ```
+
+        The storefront starts on `http://localhost:3000`, this docs portal on
+        `http://localhost:3001`.
+      </Tab>
+      <Tab value="npm">
+        ```bash
+        npm install
+        npm run dev
+        ```
+
+        The repo ships a `pnpm-lock.yaml`; npm installs are not locked against
+        it, so pnpm is recommended for reproducible installs.
+      </Tab>
+      <Tab value="bun">
+        ```bash
+        bun install
+        bun run dev
+        ```
+
+        Bun is not covered by CI; use it for local experimentation.
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step>
+    ### Configure environment
+
+    Copy the template and fill in the values:
+
+    ```bash
+    cp .env.example .env.local
+    ```
+
+    | Variable | Where it comes from |
+    | --- | --- |
+    | `DATABASE_URL` | Neon project → branch → **pooled** connection string (`?sslmode=require`) |
+    | `DATABASE_URL_UNPOOLED` | Same branch, **direct** (non-pooled) URI — used by migrations |
+    | `NEON_BRANCH` / `NEON_BRANCH_ID` | Branch name + id, e.g. `dev` / `br-…` |
+    | `BETTER_AUTH_SECRET` | Any strong random string (`openssl rand -hex 32`) |
+    | `BETTER_AUTH_URL` | `http://localhost:3000` locally |
+    | `NEXT_PUBLIC_APP_URL` | `http://localhost:3000` locally |
+    | `NEXT_PUBLIC_DOCS_URL` | `http://localhost:3001` locally |
+    | `BLOB_READ_WRITE_TOKEN` | Vercel Blob store token (leave empty for demo-photos mode) |
+    | `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | Admin account created by the seed |
+    | `CRON_SECRET` | Secret protecting scheduled admin tasks |
+
+    `packages/db` and `packages/core` tooling read the **repo-root**
+    `.env.local`; the Next.js app reads `apps/web/.env.local`. Keep both in
+    sync (a copy is enough locally).
+  </Step>
+
+  <Step>
+    ### Migrate and seed
+
+    ```bash
+    pnpm --filter @opentrove/db db:migrate
+    pnpm --filter @opentrove/db db:seed
+    ```
+
+    The migration applies the full Drizzle schema (including the hybrid
+    search columns and trust-engine fields); the seed creates categories,
+    locations, currency rates, demo listings, and three demo accounts.
+
+    | Demo account | Email | Role |
+    | --- | --- | --- |
+    | Elena Vance | `elena.vance@opentrove.dev` | verified seller |
+    | Dawit Bekele | `dawit.bekele@opentrove.dev` | user |
+    | Demo Admin | `admin@opentrove.dev` | admin |
+
+    All demo passwords are `Demo1234!`. Demo login buttons appear on the
+    sign-in page unless `NEXT_PUBLIC_SHOW_DEMO_LOGIN=false`.
+  </Step>
+
+  <Step>
+    ### Verify
+
+    Open `http://localhost:3000` — the storefront with the bento hero,
+    category rail, and live listings. Sign in with a demo account, post a
+    listing through the wizard, and browse the ops control plane at
+    `/admin` as the admin.
+  </Step>
+</Steps>
+
+## 5-minute $0 deploy (Vercel + Neon)
+
+<Steps>
+  <Step>
+    ### Create a Neon project
+
+    Sign up at [neon.tech](https://neon.tech) (Free plan), create a project,
+    and add a `dev` branch. Copy both connection strings (pooled + direct)
+    into `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+  </Step>
+
+  <Step>
+    ### Push the repository to GitHub
+
+    Vercel imports directly from the repo. Keep `main` as the production
+    branch — both Vercel projects in this repo gate **production deploys to
+    `main` only** via the Ignored Build Step (see `DEPLOYMENT.md` for the
+    exact command and semantics).
+  </Step>
+
+  <Step>
+    ### Import into Vercel
+
+    Create two projects from the same repo:
+
+    | Project | Root Directory | Production URL |
+    | --- | --- | --- |
+    | storefront | `apps/web` | `https://<your-app>.vercel.app` |
+    | docs portal | `apps/docs` | `https://<your-docs>.vercel.app` |
+
+    Add the environment variables from the table above to each project
+    (Production + Preview scopes). `NEXT_PUBLIC_APP_URL` /
+    `NEXT_PUBLIC_DOCS_URL` must point at the deployed URLs of the two apps.
+  </Step>
+
+  <Step>
+    ### Create a Blob store
+
+    Vercel Storage → Blob → create a store; its `BLOB_READ_WRITE_TOKEN`
+    goes to the storefront project. Without it, opentrove runs in
+    **demo-photos mode** (seeded imagery, upload endpoints disabled) —
+    everything else stays fully functional.
+  </Step>
+
+  <Step>
+    ### Deploy and migrate
+
+    Push to `main`. When the storefront deploys, run migrations against the
+    production branch once (`pnpm --filter @opentrove/db db:migrate` with the
+    production `DATABASE_URL_UNPOOLED`), then seed the catalog
+    (`db:seed`). Your marketplace is live.
+  </Step>
+</Steps>
+
+## What to read next
+
+- [User guide](/docs/getting-started/user-guide) — the storefront manual.
+- [Architecture overview](/docs/architecture/overview) — how the pieces fit.
+- [Ops guide](/docs/admin/operations-guide) — moderation, KYC, webhooks, audit.

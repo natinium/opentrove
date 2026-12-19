@@ -1,3 +1,22 @@
 {
-  "pages": ["index"]
+  "title": "opentrove",
+  "pages": [
+    "index",
+    "---Getting Started---",
+    "getting-started/quick-start",
+    "getting-started/user-guide",
+    "---Architecture---",
+    "architecture/overview",
+    "architecture/plugins",
+    "architecture/trust-engine",
+    "---Operations---",
+    "admin/operations-guide",
+    "---Integrations---",
+    "integrations/mcp-server",
+    "integrations/mobile-sdk",
+    "---API Reference---",
+    "api-reference",
+    "---Brand---",
+    "brand/design-system"
+  ]
 }

@@ -1,36 +1,27 @@
 "use client";
 
-import { Moon, Sun } from "lucide-react";
-
-import { useTheme } from "@/components/theme/theme-provider";
-import { cn } from "@/lib/utils";
-
 /**
- * Light/Dark switcher for the Deep Nebula theme. The deep theme is the
- * opentrove default, so the toggle starts in "dark" mode.
+ * Light/Dark toggle driven by the merged preference state (server-backed
+ * when signed in, persisted Zustand fallback for guests).
  */
-export function ThemeToggle({ className }: Readonly<{ className?: string }>) {
-  const { theme, toggleTheme } = useTheme();
-  const isDark = theme === "dark";
+import { Moon, Sun } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { usePreferences } from "@/hooks/use-preferences";
 
+export function ThemeToggle() {
+  const { theme, setTheme } = usePreferences();
   return (
-    <button
-      type="button"
-      onClick={toggleTheme}
-      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
-      className={cn(
-        "group inline-flex h-9 w-9 items-center justify-center gap-2 rounded-full border border-border/60",
-        "bg-background/60 text-foreground/80 backdrop-blur transition-colors",
-        "hover:bg-accent hover:text-accent-foreground focus-visible:outline-2 focus-visible:outline-ring",
-        className,
-      )}
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+      onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
     >
-      {isDark ? (
-        <Sun aria-hidden="true" className="size-4 transition-transform group-hover:rotate-12" />
+      {theme === "dark" ? (
+        <Sun aria-hidden="true" className="size-4" />
       ) : (
-        <Moon aria-hidden="true" className="size-4 transition-transform group-hover:-rotate-12" />
+        <Moon aria-hidden="true" className="size-4" />
       )}
-      <span className="sr-only">Toggle Deep Nebula theme</span>
-    </button>
+    </Button>
   );
 }

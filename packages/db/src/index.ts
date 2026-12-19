@@ -1,35 +1,26 @@
 /**
  * @opentrove/db
  *
- * Phase 1 surface: health status vocabulary and the schema namespace
- * placeholder. Drizzle schemas, pg_trgm indexes, and Postgres full-text
- * search pipelines land in Phase 2 on top of Neon Postgres.
+ * Neon PostgreSQL 18 layer for OpenTrove: Drizzle ORM schema (auth,
+ * marketplace, messaging, ops), pooled `pg` client wired for Vercel Fluid
+ * Compute, hybrid-search columns (tsvector + pg_trgm), and the
+ * idempotent prototype seed.
  */
+export {
+  type CreateDbPoolOptions,
+  checkDbHealth,
+  createDbPool,
+  DB_HEALTH_STATUS,
+  type DbHealth,
+  db,
+  getDb,
+  getDbPool,
+  type OpenTroveDatabase,
+} from "./client";
 
-/** Health statuses reported by the database layer. */
-export const DB_HEALTH_STATUS = {
-  healthy: "healthy",
-  degraded: "degraded",
-  offline: "offline",
-} as const;
+export * from "./schema/index";
 
-export type DbHealthStatus = (keyof typeof DB_HEALTH_STATUS)[];
+export { nextPublicId, type SeedResult, seedOpenTrove, seedUuid } from "./seed";
 
-/**
- * Reserved namespace for Drizzle table definitions.
- *
- * Phase 2 populates `tables` (users, listings, categories, conversations,
- * trust events, and friends) and `relations` while keeping the public import
- * surface of this package stable.
- */
-export const dbSchema = {
-  tables: {},
-  relations: {},
-} as const;
-
-/** Placeholder for the future `checkDbHealth()` probe (Phase 2). */
-export interface DbHealth {
-  status: (typeof DB_HEALTH_STATUS)[keyof typeof DB_HEALTH_STATUS];
-  latencyMs?: number;
-  message?: string;
-}
+// Test/dev helper: migrate + seed guard for integration suites.
+export { ensureDatabaseReady } from "./test-setup";

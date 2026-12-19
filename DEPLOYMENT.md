@@ -36,21 +36,31 @@ Both projects are linked to the GitHub repository `natinium/opentrove`:
 Vercel auto-detects the pnpm workspace from the repository root lockfile and
 installs the full monorepo before building each app in its root directory.
 
-### main-only build gate (Ignored Build Step)
+### Build gate (Ignored Build Step): production = `main` only, previews on
 
-Both projects define the identical Ignored Build Step command:
+Both projects define the identical Ignored Build Step command (Phase 7):
 
 ```sh
-if [ "$VERCEL_GIT_COMMIT_REF" = "main" ]; then exit 1; else exit 0; fi
+if [ "$VERCEL_ENV" = "production" ]; then
+  if [ "$VERCEL_GIT_COMMIT_REF" = "main" ]; then exit 1; else exit 0; fi
+else
+  exit 1
+fi
 ```
 
 Semantics of the Vercel gate: exit code **0 skips** the build, any non-zero
 exit code **proceeds**. Therefore:
 
-- Commits pushed to `dev` or any PR branch: build is **skipped** — no
-  production deploy, no preview, no wasted build minutes.
-- Commits merged to `main`: build **proceeds** and deploys straight to
-  production.
+- **Production deployments** build only when the pushed branch is `main`;
+  pushes of `dev` or any PR branch to production are skipped.
+- **Preview deployments** (`VERCEL_ENV=preview`) always proceed — every
+  `dev` push produces a branch preview at
+  `https://opentrove-web-git-dev-natinium.vercel.app` and
+  `https://opentrove-docs-git-dev-natinium.vercel.app` so the full app and
+  portal stay reviewable before the Phase 8 cutover.
+- Preview env vars are scoped to the **preview** target only and point at
+  the Neon `dev` branch — production env stays untouched and empty until
+  the Phase 8 release (the owner pastes production credentials then).
 
 The gate is configured through the project settings (`PATCH
 /v9/projects/<name>` with `commandForIgnoringBuildStep`), which is the only

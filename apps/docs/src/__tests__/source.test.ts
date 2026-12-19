@@ -13,7 +13,7 @@ interface LoadedPage {
 /**
  * Loads content/docs through the official fumadocs-mdx Node loader in a real
  * Node subprocess (the supported way to run the defineDocs macro outside the
- * Next.js bundler) and asserts the index page is discovered.
+ * Next.js bundler) and returns the discovered pages.
  */
 function loadPagesWithNodeLoader(): LoadedPage[] {
   const options: SpawnSyncOptionsWithStringEncoding = {
@@ -26,20 +26,46 @@ function loadPagesWithNodeLoader(): LoadedPage[] {
   return JSON.parse(stdout) as LoadedPage[];
 }
 
+const CONTENT_PAGES = [
+  "/docs",
+  "/docs/getting-started/quick-start",
+  "/docs/getting-started/user-guide",
+  "/docs/architecture/overview",
+  "/docs/architecture/plugins",
+  "/docs/architecture/trust-engine",
+  "/docs/admin/operations-guide",
+  "/docs/integrations/mcp-server",
+  "/docs/integrations/mobile-sdk",
+  "/docs/brand/design-system",
+];
+
 describe("apps/docs source", () => {
-  it("loads content/docs/index.mdx cleanly via the fumadocs node loader", () => {
+  it("loads the full Phase 7 docs tree via the fumadocs node loader", () => {
     const pages = loadPagesWithNodeLoader();
 
-    expect(pages.length).toBeGreaterThan(0);
+    expect(pages.length).toBeGreaterThanOrEqual(62);
 
-    const index = pages.find((page) => page.url === "/docs");
-    expect(index).toBeDefined();
-    expect(index?.title).toBe("Introduction to opentrove");
-    expect(index?.description).toContain("opentrove");
+    for (const url of CONTENT_PAGES) {
+      const page = pages.find((entry) => entry.url === url);
+      expect(page, `missing docs page ${url}`).toBeDefined();
+      expect(page?.title, `page ${url} has no title`).toBeTruthy();
+      expect(page?.description?.length ?? 0).toBeGreaterThan(10);
+    }
   });
 
-  it("registers exactly one content page in Phase 1", () => {
+  it("mounts all 52 generated OpenAPI reference pages", () => {
     const pages = loadPagesWithNodeLoader();
-    expect(pages).toHaveLength(1);
+    const apiPages = pages.filter((page) => page.url.startsWith("/docs/api-reference/"));
+
+    expect(apiPages.length).toBe(52);
+    expect(apiPages.some((page) => page.url.includes("/admin-users-id-revoke-sessions-post"))).toBe(
+      true,
+    );
+  });
+
+  it("keeps every page title unique", () => {
+    const pages = loadPagesWithNodeLoader();
+    const titles = pages.map((page) => page.title ?? "");
+    expect(new Set(titles).size).toBe(titles.length);
   });
 });

@@ -3,15 +3,15 @@ import { describe, expect, it } from "vitest";
 import {
   BRAND_GRADIENTS,
   BRAND_TOKENS,
-  defineOpenTroveConfig,
   OPENTROVE_BRAND,
   OPENTROVE_CURRENCIES,
   OPENTROVE_VERSION,
-} from "../index.js";
+  OpenTroveError,
+} from "../index";
 
 describe("@opentrove/core", () => {
   it("exports the opentrove version", () => {
-    expect(OPENTROVE_VERSION).toBe("0.1.0-phase1");
+    expect(OPENTROVE_VERSION).toBe("0.2.0-phase2");
   });
 
   it("exposes stable brand metadata", () => {
@@ -37,12 +37,12 @@ describe("@opentrove/core", () => {
     expect([...OPENTROVE_CURRENCIES]).toEqual(["USD", "ETB", "EUR", "GBP"]);
   });
 
-  it("returns declarative configs as-is (typed stub)", () => {
-    const config = defineOpenTroveConfig({
-      name: "opentrove",
-      currencies: ["USD", "ETB"],
-    });
-    expect(config.name).toBe("opentrove");
-    expect(config.currencies).toEqual(["USD", "ETB"]);
+  it("maps typed domain error codes to HTTP statuses", () => {
+    expect(new OpenTroveError("UNAUTHORIZED", "x").status).toBe(401);
+    expect(new OpenTroveError("FORBIDDEN", "x").status).toBe(403);
+    expect(new OpenTroveError("VALIDATION_ERROR", "x").status).toBe(400);
+    expect(new OpenTroveError("RATE_LIMITED", "x").status).toBe(429);
+    expect(new OpenTroveError("NOT_FOUND", "x").status).toBe(404);
+    expect(new OpenTroveError("PLUGIN_REJECTED", "x").status).toBe(422);
   });
 });

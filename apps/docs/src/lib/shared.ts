@@ -6,6 +6,9 @@ export const appName = "opentrove";
 /** Base route of the docs portal inside the app. */
 export const docsRoute = "/docs";
 
+/** Number of generated OpenAPI operations in the interactive reference. */
+export const OPENAPI_PAGE_COUNT = 52;
+
 /** Route of OpenGraph image generation (Phase 7). */
 export const docsImageRoute = "/og/docs";
 
