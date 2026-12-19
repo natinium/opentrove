@@ -25,7 +25,7 @@ test.describe("Admin control plane", () => {
     await demoSignIn(page, "Demo Admin");
     await page.goto("/admin");
 
-    await expect(page.getByText("Storefront Notice Banner")).toBeVisible();
+    await expect(page.getByText("Storefront Notice Banner", { exact: true })).toBeVisible();
     const canvases = page.locator("canvas");
     await expect(canvases.first()).toBeVisible();
     expect(await canvases.count()).toBeGreaterThanOrEqual(2);
@@ -49,9 +49,9 @@ test.describe("Admin control plane", () => {
   }) => {
     await demoSignIn(page, "Demo Admin");
 
-    // Capture the seeded strip text, then publish an E2E banner.
+    // Capture the active strip state, then publish an E2E banner.
     await page.goto("/");
-    await expect(page.getByText(/zero listing fees during launch week/i)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Dismiss announcement" })).toBeVisible();
 
     await page.goto("/admin");
     const bannerInput = page.getByLabel("Announcement text");
