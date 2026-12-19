@@ -1,5 +1,5 @@
 /**
- * CLI entry for the Phase 8 database + trust engine benchmark.
+ * CLI entry for the Phase 8 database benchmark (search at scale).
  *
  * Usage: pnpm --filter @opentrove/db bench
  * Output: human-readable summary + machine JSON written to
@@ -56,15 +56,6 @@ for (const scenario of report.search) {
   );
   console.log(`  explain analyze execution: ${scenario.explainExecutionMs}ms`);
 }
-console.log("");
-console.log(`[trust-engine] cases=${report.trust.cases}`);
-console.log(
-  `  tp=${report.trust.truePositives} fp=${report.trust.falsePositives} fn=${report.trust.falseNegatives} tn=${report.trust.trueNegatives}`,
-);
-console.log(
-  `  precision=${report.trust.precision} recall=${report.trust.recall} f1=${report.trust.f1} flaggedAccuracy=${report.trust.flaggedAccuracy}`,
-);
-console.log(`  latency avg=${report.trust.averageLatencyMs}ms p95=${report.trust.p95LatencyMs}ms`);
 console.log("");
 console.log(`[cleanup] deleted ${report.cleanup.deletedRows} BENCH- rows`);
 

@@ -20,7 +20,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "prepare": "husky",
-    "bench": "pnpm --filter @opentrove/db bench && pnpm --filter web bench:http"
+    "bench": "pnpm --filter @opentrove/db bench && pnpm --filter @opentrove/core bench:trust && pnpm --filter web bench:http"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,mjs,cjs,json,css}": [
