@@ -39,6 +39,7 @@ const EXPECTED_PATHS = [
   "/api/v1/admin/users/{id}",
   "/api/v1/admin/users/{id}/kyc",
   "/api/v1/admin/users/{id}/ban",
+  "/api/v1/admin/users/{id}/revoke-sessions",
   "/api/v1/admin/categories",
   "/api/v1/admin/categories/{id}",
   "/api/v1/admin/reports",

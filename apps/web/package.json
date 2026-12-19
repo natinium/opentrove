@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "openapi:export": "tsx scripts/export-openapi.ts"
   },
   "dependencies": {
     "@better-auth/api-key": "^1.7.30",
@@ -46,6 +47,7 @@
     "dotenv": "^18.0.10",
     "jsdom": "^31.3.0",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.1.2"
   },

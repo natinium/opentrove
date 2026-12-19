@@ -709,7 +709,7 @@ const ROUTES: PathSpec[] = [
     path: "/plugins/{pluginId}/{path}",
     methods: {
       get: {
-        summary: "Invoke a registered plugin endpoint (role-enforced)",
+        summary: "Invoke a registered plugin endpoint over GET (role-enforced)",
         tag: "Plugins",
         auth: "required",
         extraParams: [
@@ -718,7 +718,7 @@ const ROUTES: PathSpec[] = [
         ],
       },
       post: {
-        summary: "Invoke a registered plugin endpoint (role-enforced)",
+        summary: "Invoke a registered plugin endpoint over POST (role-enforced)",
         tag: "Plugins",
         auth: "required",
         extraParams: [
@@ -808,7 +808,7 @@ export function buildOpenApiDocument(): Record<string, unknown> {
       version: "1.0.0",
       summary: "Marketplace, moderation, and governance API for OpenTrove",
       description:
-        "P2P classifieds for Ethiopia: hybrid search (tsvector + pg_trgm), trust-engine moderation, featured boosts, HMAC webhooks, and an admin control plane. Authenticate with a session cookie, `Authorization: Bearer` (session token or `ot_` API key), or the `x-api-key` header.",
+        "P2P classifieds for Ethiopia: hybrid search (tsvector + pg_trgm), trust-engine moderation, featured boosts, HMAC webhooks, and an admin control plane. Authenticate with a session cookie, `Authorization: Bearer` (session token or `ot_` API key), or the `x-api-key` header. AI agents drive the same platform over MCP: the remote Streamable HTTP JSON-RPC transport at `/api/mcp` (role-scoped user/admin tools plus `opentrove://` resources) or the local stdio CLI (`pnpm --filter @opentrove/mcp mcp:stdio`), authenticated with the same `ot_` API keys — see the MCP Server guide in the documentation portal.",
       license: { name: "MIT" },
     },
     servers: [{ url: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000" }],

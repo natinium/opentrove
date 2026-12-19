@@ -17,7 +17,8 @@
       "!**/.agents",
       "!**/dist",
       "!**/coverage",
-      "!**/playwright-report"
+      "!**/playwright-report",
+      "!apps/docs/openapi"
     ]
   },
   "formatter": {
