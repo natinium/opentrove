@@ -38,10 +38,15 @@ test.describe("Admin control plane", () => {
     await demoSignIn(page, "Demo Admin");
     await page.goto("/admin/moderation");
 
-    await expect(page.getByText("AD-4777").first()).toBeVisible();
-    // Seeded scam listing carries riskScore 8 (< 50) with scam-keyword reasons.
+    const row = page.getByRole("row", { name: /AD-4777/ }).first();
+    await expect(row).toBeVisible();
+    // The row carries the flagged status badge and the seeded risk score (< 50).
+    await expect(row).toContainText("flagged");
+    await expect(row).toContainText("8");
+
+    // Open the side-by-side Risk Inspector for the scam keyword reasons.
+    await row.getByRole("button", { name: "Inspect" }).click();
     await expect(page.getByText(/wire transfer/i).first()).toBeVisible();
-    await expect(page.getByText("8").first()).toBeVisible();
   });
 
   test("publishing then restoring the announcement updates the storefront strip", async ({

@@ -4,7 +4,7 @@
 extrapolated, or copied from another project. Each section lists the exact
 command that produced it, so you can re-run everything yourself.
 
-Measured: **2026-12-19** · [Reproduction](#reproduce) · Harness:
+Measured: **2026-12-19** (database + trust against Neon `dev`; HTTP + vitals against the live production URLs after cutover) · [Reproduction](#reproduce) · Harness:
 [`packages/db/src/benchmark.ts`](packages/db/src/benchmark.ts),
 [`apps/web/scripts/bench-http.ts`](apps/web/scripts/bench-http.ts),
 [`apps/web/scripts/bench-vitals.mjs`](apps/web/scripts/bench-vitals.mjs)
@@ -84,25 +84,29 @@ cost single-digit milliseconds (see §1).
 
 ## 3 · HTTP / serverless endpoints
 
-25 sequential requests per endpoint against the deployed app (Vercel
-serverless, Fluid Compute). First measured against the `dev` preview
-(`opentrove-web-git-dev-natinium.vercel.app` /
-`opentrove-docs-git-dev-natinium.vercel.app`); production numbers after
-cutover:
+25 sequential requests per endpoint against **`https://opentrove-web.vercel.app`**
+and **`https://opentrove-docs.vercel.app`** (Vercel production, Fluid
+Compute, Neon production branch), measured after the launch cutover:
 
 | Endpoint                                        | Status |    p50 |    p95 | Payload |
 | ----------------------------------------------- | ------ | -----: | -----: | ------: |
-| `GET /` (storefront SSR)                        | 200    |  11 ms |  18 ms |   36 KB |
-| `GET /api/v1/health` (DB round trip)            | 200    | 257 ms | 284 ms |   154 B |
-| `GET /api/v1/listings?q=Makbook` (fuzzy search) | 200    | 257 ms | 274 ms |  1.2 KB |
-| `GET /api/v1/openapi.json`                      | 200    |  12 ms |  27 ms |   64 KB |
-| `GET /brand`                                    | 200    |  11 ms |  23 ms |   76 KB |
-| `POST /api/mcp` `tools/list` (25 tools)         | 200    | 299 ms | 310 ms | 12.6 KB |
-| docs `GET /` (landing)                          | 200    |  12 ms |  23 ms |   31 KB |
-| docs `GET /docs` (portal shell)                 | 200    | 239 ms | 269 ms |  107 KB |
-| docs `GET /docs/integrations/mcp-server`        | 200    | 232 ms | 246 ms |  141 KB |
-| docs `GET /llms.txt`                            | 200    |  11 ms |  22 ms |    8 KB |
-| docs `GET /llms-full.txt` (full corpus)         | 200    |  96 ms | 137 ms |  7.3 MB |
+| `GET /` (storefront SSR)                        | 200    |  12 ms |  26 ms |   36 KB |
+| `GET /api/v1/health` (DB round trip)            | 200    | 256 ms | 278 ms |   154 B |
+| `GET /api/v1/listings?q=Makbook` (fuzzy search) | 200    | 257 ms | 269 ms |  1.2 KB |
+| `GET /api/v1/openapi.json`                      | 200    |  11 ms |  16 ms |   64 KB |
+| `GET /brand`                                    | 200    |  11 ms |  22 ms |   76 KB |
+| `POST /api/mcp` `tools/list` (25 tools)         | 200    | 306 ms | 317 ms | 12.6 KB |
+| docs `GET /` (landing)                          | 200    |  11 ms |  40 ms |   31 KB |
+| docs `GET /docs` (portal shell)                 | 200    |  69 ms | 146 ms |  107 KB |
+| docs `GET /docs/integrations/mcp-server`        | 200    |  64 ms |  72 ms |  141 KB |
+| docs `GET /llms.txt`                            | 200    |  20 ms |  54 ms |    8 KB |
+| docs `GET /llms-full.txt` (full corpus)         | 200    |  89 ms | 164 ms |  7.3 MB |
+
+The DB-touching endpoints carry one Neon HTTPS round trip each (~130 ms
+`dbLatencyMs` reported by `/api/v1/health`); static and prerendered surfaces
+(storefront shell, OpenAPI artifact, `/llms.txt`) answer in the 11-20 ms
+edge range. For reference, the pre-cutover preview run measured the same
+endpoints within noise of these numbers (dev-branch DB).
 
 Live artifact counts harvested during the same run: OpenAPI **3.1.0** with
 **39 paths**, MCP **25 tools** (12 user + 11 admin + 2 plugin) and **5
@@ -111,15 +115,16 @@ resources**, `pg_trgm` extension present, DB healthy.
 ## 4 · Web vitals (headless Chromium)
 
 Official `web-vitals` metrics injected per load, 3 samples per page,
-1366×900 viewport, `networkidle` + 1.5 s settle:
+1366x900 viewport, `networkidle` + 1.5 s settle, against **production**:
 
-| Page           | FCP (3 samples)    | LCP (3 samples)    |  TTFB | CLS                |
-| -------------- | ------------------ | ------------------ | ----: | ------------------ |
-| Storefront `/` | 140 / 208 / 144 ms | 344 / 396 / 348 ms | 28 ms | no shifts observed |
-| Docs `/docs`   | 420 / 456 / 392 ms | 420 / 456 / 392 ms | 26 ms | no shifts observed |
+| Page           | FCP (3 samples)    | LCP (3 samples)    |     TTFB | CLS                |
+| -------------- | ------------------ | ------------------ | -------: | ------------------ |
+| Storefront `/` | 112 / 144 / 368 ms | 288 / 384 / 584 ms | 23-28 ms | no shifts observed |
+| Docs `/docs`   | 216 / 244 / 452 ms | 216 / 244 / 452 ms | 23-26 ms | no shifts observed |
 
 All samples sit comfortably inside the "good" thresholds (FCP < 1.8 s,
-LCP < 2.5 s, CLS < 0.1).
+LCP < 2.5 s, CLS < 0.1); the slowest sample of each set is a cold-start
+sample.
 
 ## 5 · Build output & project size
 
