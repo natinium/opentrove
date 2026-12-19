@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BookOpen, MapPin, Package, Sparkles } from "lucide-react";
+import { ArrowRight, BookOpen, MapPin, Package, PlayCircle, Sparkles } from "lucide-react";
 /**
  * Storefront bento hero: live verified listing count and search radius on
  * the Deep Nebula panel, with trending search chips; the "self-host, brand
@@ -71,6 +71,16 @@ export function HeroBento({ totalListings }: Readonly<{ totalListings: number | 
           <Button asChild className="royal-gradient border-0 text-primary-foreground">
             <Link href="/post">
               Sell Item <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          </Button>
+          <Button
+            asChild
+            variant="secondary"
+            className="border-0 aurora-gradient text-primary-foreground"
+          >
+            <Link href="/sign-in">
+              <PlayCircle aria-hidden="true" className="size-4" />
+              Try the Live Demo
             </Link>
           </Button>
           <Button asChild variant="outline">
