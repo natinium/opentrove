@@ -1,0 +1,46 @@
+---
+title: REST API Reference
+description: The complete OpenAPI 3.1 contract for /api/v1 — interactive schemas, parameters, and a try-it-out playground for every endpoint.
+full: true
+---
+
+This is the interactive reference for the **opentrove REST API v1**: 39 paths
+covering the storefront, the governance control plane, and the plugin
+dispatch surface. Every page below renders the live OpenAPI 3.1 document
+exported from the same Zod v4 schemas the routes validate with — the contract
+you see here is the contract the server enforces.
+
+## Authentication
+
+Three interchangeable schemes guard private endpoints:
+
+| Scheme | Header / Cookie | Issued by |
+| --- | --- | --- |
+| Session cookie | `better-auth.session_token` | Better Auth browser sessions |
+| Bearer | `Authorization: Bearer <session token or ot_ key>` | Sign-in flow or `/settings` |
+| API key | `x-api-key: ot_...` | `/settings` → API keys |
+
+Public browsing (`GET /api/v1/listings`, catalog, health) needs no
+credentials. Admin endpoints additionally require the `admin` role.
+
+## Response envelope
+
+Every JSON response is wrapped in a stable envelope:
+
+```json
+{ "data": { ... }, "meta": { "total": 0, "nextCursor": null } }
+```
+
+Errors return `ErrorEnvelope` with a machine-readable `code`
+(`UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_ERROR`,
+`RATE_LIMITED`, `PLUGIN_REJECTED`, ...) — mirrored as typed values in
+`@opentrove/client`.
+
+## Behind this reference
+
+- The document is generated in-process from the route schemas — zero drift by
+  construction; a CI parity test fails if the exported artifact goes stale.
+- MCP clients drive the same platform over `POST /api/mcp` (Streamable HTTP
+  JSON-RPC) or the stdio CLI — see [MCP Server](/docs/integrations/mcp-server).
+- Typed SDK: `createOpenTroveClient()` from `@opentrove/client` — see
+  [Mobile SDK](/docs/integrations/mobile-sdk).

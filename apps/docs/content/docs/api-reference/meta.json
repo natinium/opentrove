@@ -1,0 +1,13 @@
+{
+  "title": "API Reference",
+  "defaultOpen": true,
+  "pages": [
+    "index",
+    "health-and-catalog",
+    "listings",
+    "favorites-and-chat",
+    "account-and-preferences",
+    "admin-ops",
+    "plugins-and-webhooks"
+  ]
+}

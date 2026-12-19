@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
+@import "fumadocs-openapi/css/preset.css";
 
 /*
  * OpenTrove "Deep Nebula + Royal Cobalt" theme overrides for the Fumadocs
@@ -78,6 +79,16 @@ html > body[data-scroll-locked] {
 /* OpenTrove signature gradients (shared with apps/web). */
 .nebula-gradient {
   background: linear-gradient(135deg, #000008 0%, #080523 55%, #1a1652 100%);
+}
+
+.nebula-stars {
+  background-image:
+    radial-gradient(1px 1px at 12% 22%, rgba(199, 210, 254, 0.55) 100%, transparent 100%),
+    radial-gradient(1px 1px at 34% 68%, rgba(248, 250, 252, 0.4) 100%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 58% 18%, rgba(199, 210, 254, 0.5) 100%, transparent 100%),
+    radial-gradient(1px 1px at 76% 44%, rgba(117, 72, 210, 0.45) 100%, transparent 100%),
+    radial-gradient(1px 1px at 88% 72%, rgba(248, 250, 252, 0.35) 100%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 22% 84%, rgba(199, 210, 254, 0.4) 100%, transparent 100%);
 }
 
 .royal-gradient {
