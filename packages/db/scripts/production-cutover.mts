@@ -10,7 +10,6 @@
  */
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { neon } from "@neondatabase/serverless";
 import { drizzle as drizzleNeonHttp } from "drizzle-orm/neon-http";
 import { migrate } from "drizzle-orm/neon-http/migrator";
 
