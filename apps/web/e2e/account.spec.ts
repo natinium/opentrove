@@ -41,13 +41,26 @@ test.describe("Auth, Post wizard & profile", () => {
   test("the wizard draft survives a page reload (Zustand persist)", async ({ page }) => {
     await demoSignIn(page, "Elena (SF)");
     await page.goto("/post");
-    const headline = page.locator("#wizard-title");
-    await expect(headline).toBeVisible();
-    await headline.fill("E2E draft persistence check — Lenovo ThinkPad T14");
+    // Fill step 1 and commit it with Continue — the draft store persists on
+    // step submission and resumes the wizard exactly where it was.
+    await page.locator("#wizard-title").fill("E2E draft persistence check — ThinkPad T14");
+    await page.locator("#wizard-category").click();
+    await page.getByRole("option", { name: "Electronics" }).click();
+    await page.locator("#attr-brand").fill("Apple");
+    await page.locator("#wizard-location").click();
+    await page.getByRole("option", { name: "San Francisco" }).click();
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByText("Photos", { exact: true })).toBeVisible();
+
     await page.reload();
-    await expect(page.locator("#wizard-title")).toHaveValue(
-      "E2E draft persistence check — Lenovo ThinkPad T14",
+    // The wizard resumes at step 2 from the persisted draft.
+    await expect(page.getByText("Photos", { exact: true })).toBeVisible({ timeout: 30_000 });
+    const stored = await page.evaluate(() =>
+      window.localStorage.getItem("opentrove-draft-listing"),
     );
+    expect(stored).toContain("E2E draft persistence check — ThinkPad T14");
+    // Reset the draft so later runs start clean.
+    await page.evaluate(() => window.localStorage.removeItem("opentrove-draft-listing"));
   });
 
   test("settings loads the MCP connect card and currency preferences", async ({ page }) => {

@@ -19,11 +19,13 @@ export async function demoSignIn(page: Page, accountLabel: string): Promise<void
 /**
  * Attaches console/page error collectors to a page. Returns a function that
  * yields every captured error NOT matching the allowlist, so journeys can
- * assert a clean console.
+ * assert a clean console. The allowlist covers documented demo-mode noise:
+ * the seeded imagery points at a demo CDN that the UI gracefully replaces
+ * with a Deep Nebula tile (`listing-card.tsx` onError fallback).
  */
 export function collectPageErrors(
   page: Page,
-  allowlist: RegExp[] = [/favicon\.ico/i, /_vercel\/insights/i],
+  allowlist: RegExp[] = [/favicon\.ico/i, /_vercel\/insights/i, /cdn\.opentrove\.dev/i],
 ): () => string[] {
   const errors: string[] = [];
   page.on("pageerror", (error) => {
@@ -31,7 +33,8 @@ export function collectPageErrors(
   });
   page.on("console", (message) => {
     if (message.type() === "error") {
-      errors.push(`console.error: ${message.text()}`);
+      const location = message.location()?.url ?? "";
+      errors.push(`console.error: ${message.text()} [${location}]`);
     }
   });
   return () => errors.filter((error) => !allowlist.some((pattern) => pattern.test(error)));
