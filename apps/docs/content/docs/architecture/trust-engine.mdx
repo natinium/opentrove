@@ -1,0 +1,83 @@
+---
+title: Trust Engine
+description: How opentrove scores listings 0-100 across four Postgres-backed signals and routes them between auto-approval and the moderation queue.
+---
+
+The trust engine is opentrove's built-in moderation brain — the
+`opentrove-trust-engine` plugin. Every listing creation runs through it, and
+every admin decision benefits from its score.
+
+## The risk score
+
+The engine starts each listing at **100** and subtracts weight as risk
+signals accumulate, producing a `riskScore` (0–100) plus human-readable
+`riskReasons[]`:
+
+| Signal | Detection | Weight |
+| --- | --- | --- |
+| Scam keywords | Case-insensitive scan of title + description | **35 per keyword, capped at 70** |
+| Discount signal | `(\d{2,3})\s*%\s*off` patterns (≥ 50% off) | **20** |
+| Price anomaly | ≥ 65% below the category median price | **40** |
+| Duplicate title | `pg_trgm` similarity > 0.75 against active listings | **25** |
+| Unverified seller | Seller KYC status ≠ `verified` | **10** |
+
+Default scam keyword list (`DEFAULT_SCAM_KEYWORDS`): `wire only`,
+`wire transfer`, `off-platform`, `90% off`, `western union`,
+`whatsapp only` — configurable via `scamKeywords`.
+
+The duplicate check reports the exact match: `similarTo: { publicId,
+similarity }` — e.g. flagged as a near-copy of `AD-4821` at 0.91 similarity.
+
+## Moderation routing
+
+The score feeds two platform settings (`GET|PATCH /api/v1/admin/settings`):
+
+- **`moderationMode: "risk_gated"`** (default) — every listing enters
+  moderation as `pending`; admins see the score + reasons in the
+  [moderation queue](/docs/admin/operations-guide) and decide.
+- **`autoApproveVerified`** (default `true`) — listings from KYC-verified
+  sellers with a clean score are auto-approved; everything else stays
+  `pending`.
+- **`moderationMode: "auto_approve"`** — publish-first, moderate-later.
+
+The engine flags the routing decision on the listing
+(`risk_gated` vs auto-approval), so the audit log always shows *why* a
+listing landed where it did.
+
+## Configuring the engine
+
+```ts
+import { defineOpenTroveConfig, trustEnginePlugin } from "@opentrove/core";
+
+export const instance = defineOpenTroveConfig({
+  plugins: [
+    trustEnginePlugin({
+      anomalyDropPercent: 65,      // percent below category median
+      duplicateSimilarity: 0.75,   // pg_trgm threshold
+      scamKeywords: ["wire only", /* … */],
+    }),
+  ],
+});
+```
+
+All three knobs are validated by `TrustEngineOptionsSchema` at registration.
+
+## Where the data comes from
+
+The four signals are **Postgres-backed**, computed in the listing-create
+pipeline:
+
+1. category median price from active listings (`anomalyDropPercent`),
+2. trigram similarity via the `pg_trgm` index (nearest active title),
+3. seller row (KYC status),
+4. keyword scan over the listing text.
+
+Because the signals are SQL-level, the engine stays deterministic and cheap —
+no external API calls, no model inference, auditable in the
+[audit log](/docs/admin/operations-guide#audit-logs).
+
+## Beyond listings
+
+The same score surfaces to sellers ("fix the flagged price"), admins (risk
+inspector with matched keywords + duplicate evidence), and agents (the
+`get_listing_risk` MCP tool) — one engine, every surface.

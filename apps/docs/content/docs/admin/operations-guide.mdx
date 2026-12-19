@@ -1,0 +1,105 @@
+---
+title: opentrove-ops Admin Guide
+description: The 11-module admin control plane — moderation queue, risk inspector, dynamic categories, KYC, webhooks, audit logs, and telemetry.
+---
+
+`opentrove-ops` is the admin control plane living under `/admin` in the
+storefront app. Access is gated server-side by RBAC (admin role required —
+the optimistic cookie gate in `proxy.ts` is only a redirect). The shell has
+eleven modules, Deep Nebula styling, and a health tile in the overview.
+
+## The eleven modules
+
+| Module | Route | What it does |
+| --- | --- | --- |
+| Overview | `/admin` | Bento of KPIs: GMV, status mix, reports, KYC, liquidity, revenue + health tile |
+| Analytics | `/admin/analytics` | Chart.js telemetry (listings, users, revenue trends) |
+| Listings | `/admin/listings` | Server-backed table: filters, sorting, pagination, `?format=csv` export |
+| Moderation | `/admin/moderation` | Risk-scored queue + decisions (single + bulk) |
+| Reports | `/admin/reports` | Abuse report queue; resolve or dismiss |
+| Categories | `/admin/categories` | **Visual dynamic category builder** for attribute schemas |
+| Users | `/admin/users` | Search, roles, trust, KYC, ban, session revocation |
+| Transactions | `/admin/transactions` | Billing ledger (boosts and fees) |
+| Webhooks | `/admin/webhooks` | Register endpoints, inspect deliveries, send signed pings |
+| Audit logs | `/admin/audit-logs` | Append-only trail of every admin action |
+| Settings | `/admin/settings` | Platform governance singleton + live storefront banner publisher |
+
+Shared primitives: `AdminDataTable` (TanStack Table v8) and `ChartCanvas`
+(chart.js) keep every table/chart consistent.
+
+## Moderation workflow
+
+The queue lists pending + flagged listings with the
+[trust engine](/docs/architecture/trust-engine) verdict attached. The **risk
+inspector** shows the exact evidence — matched scam keywords, price anomaly
+(context of category median), duplicate-title similarity with the matched
+listing, and seller KYC state.
+
+Decisions go through `POST /api/v1/admin/moderation/{id}/decide`:
+
+| Action | Effect |
+| --- | --- |
+| `approve` / `reject` | Publish or reject (rejection reason lands in the seller's `/profile` inbox) |
+| `flag` / `pause` | Flag for review / hide without deleting |
+| `feature` / `unfeature` | Toggle featured placement (with `tier: featured \| spotlight`) |
+| `delete` | Remove the listing |
+
+`POST /api/v1/admin/moderation/bulk` applies a batch of decisions in one
+transaction. Every decision fires the plugin hooks
+(`beforeModerationDecision` / `afterModerationDecision`) and writes an audit
+entry.
+
+## Dynamic category builder
+
+Categories carry an `attributeSchema` — a declarative list of attribute
+fields (the [Zod v4 engine](/docs/architecture/overview) compiles it to
+validation + JSON Schema). The visual builder lets admins define fields per
+category (types, options, required flags) without code; listings in that
+category then validate against it end to end — wizard, REST API, and MCP
+`create_listing` all enforce the same schema. Duplicate keys throw a
+`VALIDATION_ERROR` by design.
+
+## Users, KYC, bans, sessions
+
+`/admin/users` covers the trust lifecycle:
+
+- **KYC** — `POST /api/v1/admin/users/{id}/kyc` verifies or revokes the badge
+  (verified sellers unlock [auto-approval](/docs/architecture/trust-engine)).
+- **Ban** — `POST /api/v1/admin/users/{id}/ban` (empty body lifts the ban);
+  banned actors are rejected at the actor-resolution layer.
+- **Session revocation** — `POST /api/v1/admin/users/{id}/revoke-sessions`
+  revokes every Better Auth session of a user (invalidating derived bearer
+  cookies), with a direct-deletion fallback so the outcome is authoritative
+  even for API-key callers.
+
+## Webhooks with HMAC verification
+
+Webhooks deliver `x-opentrove-event` + `x-opentrove-signature` headers; the
+signature is `sha256=<hex hmac-sha256(body)>`. Verify with timing-safe
+comparison:
+
+```ts
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+export function verifyWebhook(secret: string, body: string, header: string): boolean {
+  const expected = createHmac("sha256", secret).update(body, "utf8").digest();
+  const received = Buffer.from(header.replace(/^sha256=/, ""), "hex");
+  return received.length === expected.length && timingSafeEqual(expected, received);
+}
+```
+
+`POST /api/v1/admin/webhooks/{id}/ping` sends a signed test delivery so you
+can validate the receiving side from the UI.
+
+## Audit logs
+
+Every admin mutation — decisions, KYC, bans, webhook edits, settings, banner
+publishes — lands in the append-only audit trail
+(`GET /api/v1/admin/audit-logs`, filterable). The stream backs compliance
+reviews and the `list_audit_logs` MCP tool.
+
+## Storefront banner
+
+`/admin/settings` publishes the live notice bar (the announcements plugin's
+`/current` endpoint) — the same content agents set via the
+`publish_announcement` MCP tool.

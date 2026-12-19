@@ -1,0 +1,165 @@
+---
+title: Plugin Authoring Guide
+description: Extend opentrove with declarative plugins — lifecycle hooks, custom Zod-validated endpoints, and plugin-contributed MCP tools.
+---
+
+opentrove's extensibility model is **declarative config**: you compose an
+instance with `defineOpenTroveConfig()`, and plugins register lifecycle
+hooks, HTTP endpoints, and MCP tools that the platform dispatches
+automatically. The trust engine, featured boosts, webhooks, and announcements
+are all built on the same public contract you can use.
+
+## The plugin contract
+
+```ts
+import type { OpenTrovePlugin } from "@opentrove/core";
+
+export interface OpenTrovePlugin<TOptions = Record<string, unknown>> {
+  /** Unique plugin id, e.g. `opentrove-trust-engine`. */
+  id: string;
+  /** Human-readable plugin name. */
+  name: string;
+  /** Optional Zod schema for plugin options (validated at registration). */
+  optionsSchema?: z.ZodType<TOptions>;
+  /** Lifecycle hooks (below). */
+  hooks?: OpenTroveHooks;
+  /** Custom REST endpoints, dispatched under /api/v1/plugins/:id/*/. */
+  endpoints?: Record<string, PluginEndpointDef>;
+  /** Extra MCP tools contributed to the dual-role server. */
+  mcpTools?: PluginMcpToolDef[];
+}
+```
+
+## Lifecycle hooks
+
+Every hook receives a typed context (db access, actor, settings) and runs in
+registration order alongside the built-in plugins:
+
+| Hook | Signature | When it fires |
+| --- | --- | --- |
+| `beforeListingCreate` | `(ctx) => Promise<ListingHookMutation \| undefined>` | Before a listing is inserted; may **patch fields or reject** (throws `OpenTroveError`) |
+| `afterListingCreate` | `(ctx) => Promise<void>` | After the listing row exists (webhooks, notifications) |
+| `beforeModerationDecision` | `(ctx) => Promise<void>` | Before an admin/moderator decision is applied |
+| `afterModerationDecision` | `(ctx) => Promise<void>` | After a decision lands (audit feeds, automation) |
+| `onReportSubmitted` | `(ctx) => Promise<void>` | When a user reports a listing |
+| `onBoostPaid` | `(ctx) => Promise<void>` | After a featured-boost payment clears the billing ledger |
+
+## Custom endpoints
+
+Plugins can mount REST endpoints without touching `apps/web`:
+
+```ts
+import { z } from "zod";
+import type { OpenTrovePlugin } from "@opentrove/core";
+
+export const announcementsPlugin = (): OpenTrovePlugin => ({
+  id: "opentrove-announcements",
+  name: "OpenTrove Announcements",
+  endpoints: {
+    "/current": {
+      method: "GET",
+      path: "/current",
+      summary: "The live storefront notice bar",
+      handler: async (ctx) => {
+        const [current] = await ctx.db
+          .select()
+          .from(announcementTable)
+          .orderBy(announcementTable.id)
+          .limit(1);
+        return { status: 200, json: { announcement: current ?? null } };
+      },
+    },
+    "/publish": {
+      method: "POST",
+      path: "/publish",
+      adminOnly: true,
+      summary: "Publish the storefront notice bar",
+      handler: async (ctx) => {
+        // ctx.body is validated by the schema below.
+        const created = await publishAnnouncement(ctx.db, ctx.body.title, ctx.body.body);
+        return { status: 201, json: { announcement: created } };
+      },
+    },
+  },
+});
+```
+
+The dispatcher enforces role rules (`adminOnly`), resolves the actor the same
+way as core routes, and exposes everything at
+`GET|POST /api/v1/plugins/{pluginId}/{path}` — the same path the OpenAPI
+document covers under the **Plugins** tag.
+
+## Contributing MCP tools
+
+Plugins extend the [dual-role MCP server](/docs/integrations/mcp-server)
+directly — tools become available to agents over both transports:
+
+```ts
+import { z } from "zod";
+import type { OpenTrovePlugin } from "@opentrove/core";
+
+const mcpTools = [
+  {
+    name: "publish_announcement",
+    description: "Publish the storefront notice bar (admin role).",
+    roles: ["admin"] as const,
+    handler: async (input: unknown, ctx) => {
+      const { title, body } = publishSchema.parse(input);
+      const created = await publishAnnouncement(ctx.db, title, body);
+      return { announcement: created };
+    },
+  },
+] satisfies OpenTrovePlugin["mcpTools"];
+```
+
+`PluginMcpToolDef` gives each tool a `name`, `description`, optional
+`roles` (defaults to both `user` and `admin`), and a `handler(input, ctx)`
+where `ctx` carries `{ db, role, actorId }`. The instance collects them via
+`instance.mcpTools` — the announcements plugin ships two tools this way.
+
+## Registering plugins
+
+```ts
+import { defineOpenTroveConfig, trustEnginePlugin, webhooksPlugin } from "@opentrove/core";
+import { myPlugin } from "./my-plugin";
+
+export const instance = defineOpenTroveConfig({
+  plugins: [
+    trustEnginePlugin({ anomalyDropPercent: 65 }),
+    webhooksPlugin(),
+    announcementsPlugin(),
+    myPlugin(),
+  ],
+});
+```
+
+`defineOpenTroveConfig` validates each plugin's `optionsSchema`, registers
+hooks in order, and exposes the hook runners + endpoint router + MCP tool
+collector on the returned `OpenTroveInstance`.
+
+## Testing a plugin
+
+Plugins are plain objects — test them like functions. The pipeline
+integration test pattern (`packages/core/src/__tests__/pipeline.integration.test.ts`)
+spins the instance against a real database and asserts hook ordering:
+
+```ts
+import { describe, expect, it } from "vitest";
+import { defineOpenTroveConfig } from "@opentrove/core";
+import { myPlugin } from "../src/my-plugin";
+
+const calls: string[] = [];
+
+const plugin = myPlugin({ onBefore: () => void calls.push("before") });
+
+describe("myPlugin pipeline", () => {
+  it("runs hooks in registration order around create", async () => {
+    const instance = defineOpenTroveConfig({ plugins: [plugin] });
+    // drive a listing create through the services with the test db…
+    expect(calls).toEqual(["before"]);
+  });
+});
+```
+
+DB-backed tests follow the repo-wide `skipIf`-no-`DATABASE_URL` pattern so
+CI stays green without secrets.

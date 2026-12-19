@@ -1,16 +1,35 @@
 ---
 title: Introduction to opentrove
-description: What opentrove is, how the monorepo fits together, and how to run it locally.
+description: What opentrove is, why legacy classifieds stacks fall short for peer-to-peer local commerce, and how the monorepo fits together.
 ---
-
-import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 
 Welcome to **opentrove** — open-source local commerce, refined.
 
-opentrove is a modular, plugin-driven peer-to-peer classifieds platform. This
-documentation portal covers the full platform: the storefront app, the REST API
-and typed SDK, the dual-role MCP server, agent skills, and the admin control
-plane.
+opentrove is a modular, plugin-driven **peer-to-peer classifieds platform**
+built for Ethiopia and every market like it: Neon Postgres data layer, a
+trust-engine moderation pipeline, hybrid full-text search, multi-currency
+listings (USD / ETB / EUR / GBP), a complete admin control plane, a typed SDK,
+and an AI-native surface (MCP server + agent skills + LLM-ready docs).
+
+## Why not Osclass, WordPress, or a SaaS marketplace?
+
+Legacy classifieds software predates the modern Postgres + serverless stack:
+
+| Capability | Osclass / WordPress plugins | Marketplace SaaS | opentrove |
+| --- | --- | --- | --- |
+| Hosting cost | LAMP VPS babysitting | Revenue share + monthly fees | **Vercel Hobby + Neon Free ($0)** |
+| Moderation | Manual queue only | Opaque, not yours | **Trust engine: risk-scored queue + reasons** |
+| Schema | Fixed PHP fields | Fixed plans | **Dynamic category attribute schemas (Zod v4)** |
+| Search | `LIKE` scans | Vendor lock-in | **tsvector + `pg_trgm` hybrid, typo-tolerant** |
+| Currency | Plugin patches | USD-first | **Live USD / ETB / EUR / GBP converter** |
+| Admin UX | 2010-era panels | Basic dashboards | **11-module ops control plane + charts** |
+| AI agents | None | None | **Dual-role MCP server + `ot_` API keys** |
+| Extensibility | Theme hacks | Closed | **Declarative plugins with typed hooks** |
+| Your data | Your server, your risk | Their platform | **Your Neon branch, MIT licensed** |
+
+The result: a classifieds platform you can **self-host in five minutes**,
+reskin completely with the [brand system](/docs/brand/design-system), and
+extend without forking the core.
 
 ## The monorepo at a glance
 
@@ -18,70 +37,21 @@ opentrove lives in a single pnpm + Turborepo monorepo:
 
 | Path | Package | Purpose |
 | --- | --- | --- |
-| `apps/web` | — | Storefront (Next.js 16, App Router, Turbopack) |
-| `apps/docs` | — | This documentation portal (Fumadocs) |
-| `packages/core` | `@opentrove/core` | Declarative `defineOpenTrove` config, plugin + trust engines |
+| `apps/web` | — | Storefront + REST API v1 (Next.js 16, App Router, `cacheComponents`) |
+| `apps/docs` | — | This documentation portal (Fumadocs v17) |
+| `packages/core` | `@opentrove/core` | Declarative `defineOpenTroveConfig`, plugin + trust engines, brand tokens |
 | `packages/db` | `@opentrove/db` | Neon Postgres + Drizzle ORM data layer |
 | `packages/client` | `@opentrove/client` | Typed SDK for the REST API v1 |
-| `packages/mcp` | `@opentrove/mcp` | Dual-role MCP server (Buyers/Sellers + Admin Ops) |
-| `skills/` | — | Agent skills following the open agentskills.io standard |
+| `packages/mcp` | `@opentrove/mcp` | Dual-role MCP server (users + admins) with stdio CLI |
+| `skills/` | — | Agent skills (`SKILL.md`, agentskills.io standard) for users, admins, plugin devs |
 
-## Quick start
-
-Pick your tool of choice. pnpm is the canonical package manager used by CI.
-
-<Tabs items={["pnpm", "npm", "bun", "docker"]}>
-  <Tab value="pnpm">
-    ```bash
-    git clone https://github.com/natinium/opentrove.git
-    cd opentrove
-    pnpm install
-    pnpm dev
-    ```
-
-    The storefront starts on `http://localhost:3000` and the docs portal on
-    `http://localhost:3001`.
-  </Tab>
-  <Tab value="npm">
-    ```bash
-    git clone https://github.com/natinium/opentrove.git
-    cd opentrove
-    npm install
-    npm run dev
-    ```
-
-    Note: the repository ships a `pnpm-lock.yaml`; npm installs will not be
-    locked against it, so pnpm is recommended for reproducible installs.
-  </Tab>
-  <Tab value="bun">
-    ```bash
-    git clone https://github.com/natinium/opentrove.git
-    cd opentrove
-    bun install
-    bun run dev
-    ```
-
-    Note: bun is not covered by CI; use it for local experimentation.
-  </Tab>
-  <Tab value="docker">
-    ```bash
-    # Docker support is planned for a later phase of the roadmap.
-    # For now, use one of the package-manager options above.
-    ```
-  </Tab>
-</Tabs>
-
-## Useful commands
-
-All commands run from the repository root:
-
-- `pnpm build` — build every workspace (Turborepo)
-- `pnpm typecheck` — strict TypeScript checks across the monorepo
-- `pnpm lint:ci` — Biome lint + format checks (CI mode)
-- `pnpm test` — run the full Vitest suite
+Every package consumes the others through **src TypeScript exports** +
+`transpilePackages` — no build step between workspaces, one `pnpm build`
+pipeline via Turborepo.
 
 ## What's next?
 
-The platform ships in phases. Phase 1 (this one) covers the monorepo
-bootstrap, design tokens, tooling, and CI/CD. Follow the roadmap in the
-repository README for everything that lands next.
+- New to the stack? Start with the [5-minute quick start](/docs/getting-started/quick-start).
+- Selling or buying? Read the [user guide](/docs/getting-started/user-guide).
+- Operating an instance? The [ops guide](/docs/admin/operations-guide) covers all 11 admin modules.
+- Building agents? Wire up the [MCP server](/docs/integrations/mcp-server) or the [mobile SDK](/docs/integrations/mobile-sdk).

@@ -1,0 +1,78 @@
+---
+title: User Guide
+description: The opentrove storefront manual — hybrid search, compare tray, multi-currency browsing, posting with live drafts, and account preferences.
+---
+
+Everything buyers and sellers do on an opentrove storefront happens through a
+handful of surfaces. This page walks through each one as it ships in the
+storefront (`apps/web`).
+
+## Finding listings: hybrid search
+
+The header search (`<kbd>⌘K</kbd>`) is backed by Postgres hybrid search:
+
+- **`tsvector` full-text** over titles and descriptions — real word matching
+  with ranking, not `LIKE` scans.
+- **`pg_trgm` trigram similarity** — typo-tolerant: `Macbok Pro` still finds
+  `MacBook Pro`.
+- Filters and sort options live in the URL (category, location, price bounds,
+  sort, cursor) so every search result view is shareable.
+
+Results render as listing cards with live currency conversion — the currency
+switcher in the header converts prices across **USD, ETB, EUR, and GBP** using
+the platform's deterministic rate table (`GET /api/v1/currencies/rates`).
+
+## Compare tray
+
+Tap the scale icon on any listing card to pin it to the **compare tray**
+floating at the bottom of the browse view. The tray compares up to a handful
+of listings side by side — price (in your currency), condition, seller trust
+score, and location — without leaving the search context.
+
+## Listing detail and chat
+
+Every listing page shows the seller's **trust card** (score, KYC badge, sales
+count) next to the gallery. Use **Ask the seller** to start a conversation:
+messages stream into the `/profile` inbox, keyed to the listing, and both
+parties see the same thread. You can also **report** a listing directly from
+the detail view — the report lands in the admin queue with your reason
+attached.
+
+## Posting: the 3-step wizard
+
+Sellers post through a three-step wizard at `/post`:
+
+1. **Details** — category (with its dynamic attribute schema), title,
+   description, price, condition, location.
+2. **Media** — drag-and-drop images. Photos upload **directly from your
+   browser** to Vercel Blob via a short-lived scoped upload token (MIME
+   allowlist + 4 MB cap); the bytes never pass through the serverless
+   function. With `BLOB_READ_WRITE_TOKEN` unset the instance runs in
+   demo-photos mode instead.
+3. **Visibility** — review the trust-engine preflight result and publish.
+
+Drafts persist in a Zustand store (`draft-listing-store`), so a refresh or
+accidental close never loses a half-written listing.
+
+After publishing, the listing enters moderation:
+
+- **`risk_gated` mode** (default): the trust engine scores the listing; clean
+  listings from verified sellers can be auto-approved, the rest wait in the
+  queue.
+- Rejections surface **in your `/profile` inbox with the exact rejection
+  reason** — fix the issue (prohibited item, price anomaly, duplicate) and
+  resubmit from the same screen.
+
+## Your account: `/settings`
+
+| Area | What you control |
+| --- | --- |
+| Profile | Display name, avatar, location |
+| Preferences | Default currency, theme, search radius |
+| API keys | Mint and revoke scoped `ot_…` keys for scripts and agents |
+| Sessions | See active sessions (Better Auth), sign out others |
+
+`ot_` API keys authenticate the full REST API (`Authorization: Bearer ot_…`
+or `x-api-key`) **and** the [MCP server](/docs/integrations/mcp-server) —
+mint one key, use it everywhere. Admins manage the platform from
+[`/admin`](/docs/admin/operations-guide).

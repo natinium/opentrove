@@ -1,0 +1,112 @@
+---
+title: Architecture Overview
+description: How the opentrove monorepo is built — Turborepo src-exports, Neon serverless Postgres, hybrid search, direct Blob uploads, and Better Auth.
+---
+
+opentrove is a single pnpm + Turborepo workspace of five packages and two
+Next.js apps, all TypeScript, all ESM. This page explains the load-bearing
+decisions and where to find them in the code.
+
+## Workspace topology: src-exports + transpilePackages
+
+Every internal package exposes **TypeScript source** directly:
+
+```json
+{
+  "name": "@opentrove/core",
+  "exports": { ".": "./src/index.ts" }
+}
+```
+
+The Next.js apps compile these imports through `transpilePackages` — there is
+no intermediate build step between workspaces. One `pnpm build` (Turborepo)
+typechecks and builds everything; `pnpm test` runs the whole Vitest suite
+through the root `test.projects` config (`apps/*` + `packages/*`).
+
+One known constraint: Turbopack cannot resolve `.js` → `.ts` specifiers, so
+internal imports are **extension-less** (or `.ts`-suffixed inside the docs
+app, which runs the Fumadocs MDX loader). `packages/mcp/src/identity.ts`
+exists specifically to break an index ↔ protocol import cycle that crashed
+under strict ESM TDZ semantics.
+
+## Data layer: Neon Postgres + Drizzle
+
+`packages/db` owns the schema (Drizzle ORM, four migrations and counting) and
+the pooled client:
+
+- Two `DATABASE_URL` flavors: a **pooled** endpoint (PgBouncer) for serverless
+  request traffic and a **direct** endpoint for migrations and long scripts.
+- `attachDatabasePool()` from `@vercel/functions` keeps the `pg` `Pool` warm
+  across Lambda invocations instead of opening a socket per request.
+- Branching is a first-class workflow: all development happens on the `dev`
+  Neon branch; `production` is touched only by cutover (`db:migrate` +
+  `db:seed` at release time).
+
+## Hybrid search: tsvector + pg_trgm
+
+Listings carry generated `tsvector` columns and trigram indexes. The search
+endpoint combines:
+
+1. `tsquery` full-text matching with ranking over titles/descriptions,
+2. `pg_trgm %` similarity for typo tolerance,
+3. structured filters (category, location, price bounds) + cursor pagination.
+
+The storefront search (`⌘K`) and `GET /api/v1/listings?q=…` hit the same
+engine; `search_listings` MCP tools expose it to agents.
+
+## Media: direct Blob uploads (0 KB through functions)
+
+`POST /api/v1/uploads/token` issues a **short-lived, scoped client upload
+token** (MIME allowlist + 4 MB cap) after permission checks. The browser then
+`PUT`s the file **directly to Vercel Blob** — serverless functions handle
+metadata, never image bytes. `BLOB_READ_WRITE_TOKEN` unset ⇒ demo-photos
+mode: the platform works end to end with seeded imagery while upload
+endpoints report `STORAGE_NOT_CONFIGURED`.
+
+## Auth: Better Auth, three surfaces
+
+Better Auth backs browser sessions **and** machine access:
+
+| Surface | Mechanism | Used by |
+| --- | --- | --- |
+| Browser | `better-auth.session_token` cookie | Storefront + admin UI |
+| Server-to-server | `Authorization: Bearer <session token or ot_ key>` | `@opentrove/client`, scripts |
+| Scripts/agents | `x-api-key: ot_…` (apiKey plugin, `defaultPrefix: "ot_"`) | SDK + MCP transports |
+
+The apiKey plugin's per-key verify budget is configured to **120 requests per
+minute** so scripted SDK/MCP usage works (the stock 10/day default was
+unthrottled to 120/min in Phase 6). `apps/web/src/lib/auth.ts` wires the
+plugins; `resolveApiActor()` is the single entry point HTTP routes use to turn
+any of the three surfaces into an authenticated actor with a role.
+
+## Request pipeline: proxy.ts + cacheComponents
+
+The storefront is Next.js 16 with `cacheComponents` enabled:
+
+- `apps/web/src/proxy.ts` (the successor of `middleware.ts`) performs the
+  optimistic session-cookie gate for protected areas — the real authorization
+  happens server-side in layouts and route handlers.
+- Route handlers live under `src/app/api/v1/**` and are built on an
+  `apiRoute()` wrapper that resolves the actor, validates with the same Zod
+  schemas the OpenAPI document is generated from, and emits the stable
+  response envelope.
+- Runtime pages fetch through the pooled Neon pool; static shells prerender at
+  build time.
+
+## Plugin + trust engines: packages/core
+
+Everything customizable — moderation thresholds, featured boosts, webhooks,
+announcements — is a **declarative plugin** (`OpenTrovePlugin`) composed via
+`defineOpenTroveConfig`. The trust engine itself is a plugin
+(`opentrove-trust-engine`). Deep dives: [Plugins](/docs/architecture/plugins)
+and [Trust engine](/docs/architecture/trust-engine).
+
+## The AI surface
+
+- `packages/mcp` — dual-role MCP server: 12 user tools, 11 admin tools, 5
+  `opentrove://` resources, two transports (Streamable HTTP at `/api/mcp`,
+  stdio CLI). See [MCP server](/docs/integrations/mcp-server).
+- `skills/` — three agent skill packs following the agentskills.io standard
+  (`opentrove-user`, `opentrove-admin`, `opentrove-plugin-dev`).
+- `apps/docs` — this portal, with `/llms.txt`, `/llms-full.txt`, and
+  `Accept: text/markdown` negotiation for machine ingestion.
