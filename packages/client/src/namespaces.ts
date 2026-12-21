@@ -31,6 +31,7 @@ import type {
   AdminTransactionsParams,
   AdminTransactionsResult,
   AdminUpdateUserInput,
+  AdminUserInvestigation,
   AdminUserResult,
   AdminUsersParams,
   AdminUsersResult,
@@ -480,6 +481,16 @@ export interface AdminNamespace {
   /** Lists platform users (`GET /api/v1/admin/users`). */
   users(params?: AdminUsersParams): Promise<AdminUsersResult>;
 
+  /** Revokes ONE Better Auth session of a user
+   * (`DELETE /api/v1/admin/users/{id}/sessions/{sessionId}`). */
+  revokeUserSession(id: string, sessionId: string): Promise<AdminBanUserResult>;
+
+  /** Full investigation payload for the `/admin/users` drawer
+   * (`GET /api/v1/admin/users/{id}`): profile, listings summary, reports,
+   * audit trail, active sessions (never tokens) and API-key metadata
+   * (never hashes). */
+  getUser(id: string): Promise<AdminUserInvestigation>;
+
   /** Patches a user's governance fields (`PATCH /api/v1/admin/users/{id}`). */
   updateUser(id: string, patch: AdminUpdateUserInput): Promise<AdminUserResult>;
 
@@ -620,6 +631,22 @@ export function createAdminNamespace(transport: Transport): AdminNamespace {
         "POST",
         "/admin/moderation/bulk",
         { body: { decisions } },
+      );
+      return data;
+    },
+
+    async revokeUserSession(id: string, sessionId: string): Promise<AdminBanUserResult> {
+      const { data } = await transport.request<AdminBanUserResult>(
+        "DELETE",
+        `/admin/users/${segment(id)}/sessions/${segment(sessionId)}`,
+      );
+      return data;
+    },
+
+    async getUser(id: string): Promise<AdminUserInvestigation> {
+      const { data } = await transport.request<AdminUserInvestigation>(
+        "GET",
+        `/admin/users/${segment(id)}`,
       );
       return data;
     },

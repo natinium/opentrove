@@ -60,8 +60,8 @@ const MODERATION_STATUSES = ["all", "pending", "flagged", "approved", "rejected"
 const ASSIGNEES = ["all", "me", "unassigned"] as const;
 const SEVERITIES = ["low", "medium", "high", "critical"] as const;
 const STREAMS = ["all", "moderation", "users", "webhooks", "system"] as const;
-const KYC_STATUSES = ["unverified", "pending", "verified", "rejected"] as const;
-const ROLES = ["user", "admin"] as const;
+const KYC_STATUSES = ["unverified", "pending", "verified"] as const;
+const ROLES = ["user", "moderator", "admin"] as const;
 const TIERS = ["free", "spotlight", "featured"] as const;
 
 /** `/admin/moderation` — queue quick filters. */

@@ -720,8 +720,17 @@ export interface AdminUsersParams {
 }
 
 /** Result of `admin.users` (envelope meta carries total/page/pageSize). */
+/** SQL facet counts (each excludes its own filter). */
+export interface AdminTableFacets {
+  role: Record<string, number>;
+  kyc: Record<string, number>;
+  banned: Record<string, number>;
+}
+
 export interface AdminUsersResult {
   items: UserProfileRecord[];
+  /** Live facet counts for the table's faceted pickers (optional). */
+  facets?: AdminTableFacets;
   total?: number;
   page?: number;
   pageSize?: number;
@@ -739,6 +748,77 @@ export interface AdminUpdateUserInput {
 /** Result of `admin.updateUser` and `admin.verifyKyc`. */
 export interface AdminUserResult {
   user: UserProfileRecord;
+}
+
+/** Better Auth session row of the investigation payload — the raw
+ * `session.token` is deliberately never exposed. */
+export interface AdminUserSessionRecord {
+  id: string;
+  userAgent: string | null;
+  ipAddress: string | null;
+  expiresAt: string;
+  createdAt: string;
+  impersonatedBy: string | null;
+}
+
+/** API-key metadata of the investigation payload — never key hashes or
+ * permission scopes. */
+export interface AdminUserApiKeyRecord {
+  id: string;
+  name: string | null;
+  prefix: string | null;
+  start: string | null;
+  enabled: boolean;
+  lastRequest: string | null;
+  createdAt: string;
+}
+
+/** Recent listing row of the investigation payload. */
+export interface AdminUserListingSummaryRecord {
+  publicId: string;
+  title: string;
+  status: ListingStatus;
+  priceCents: number | null;
+  riskScore: number;
+  createdAt: string;
+}
+
+/** Recent abuse report row of the investigation payload. */
+export interface AdminUserReportSummaryRecord {
+  publicId: string;
+  reason: string;
+  severity: "low" | "medium" | "high";
+  status: "open" | "resolved" | "dismissed";
+  listingPublicId: string;
+  createdAt: string;
+}
+
+/** Recent audit entry touching the investigated user. */
+export interface AdminUserAuditRecord {
+  publicId: string;
+  stream: string;
+  action: string;
+  summary: string;
+  createdAt: string;
+}
+
+/** Result of `admin.getUser` (`GET /api/v1/admin/users/{id}`) — everything
+ * the `/admin/users` investigation drawer renders in one request. */
+export interface AdminUserInvestigation {
+  user: UserProfileRecord;
+  listingsSummary: {
+    counts: Record<string, number>;
+    total: number;
+    recent: AdminUserListingSummaryRecord[];
+  };
+  reportsSummary: {
+    counts: Record<string, number>;
+    total: number;
+    recent: AdminUserReportSummaryRecord[];
+  };
+  auditLogs: AdminUserAuditRecord[];
+  sessions: AdminUserSessionRecord[];
+  apiKeys: AdminUserApiKeyRecord[];
 }
 
 /** Body for `admin.banUser` (`banUserBodySchema`); omit to unban. */

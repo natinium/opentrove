@@ -807,6 +807,7 @@ export function AdminDataTable<TData extends RowData>({
                     if (node) rowRefs.current.set(row.id, node);
                     else rowRefs.current.delete(row.id);
                   }}
+                  data-row-id={row.id}
                   tabIndex={getRowId ? -1 : undefined}
                   data-state={row.getIsSelected() ? "selected" : undefined}
                   aria-selected={focusedRowId === row.id || undefined}

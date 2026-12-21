@@ -38,29 +38,46 @@ export const GET = apiRoute({ auth: "admin", query: adminListingsQuerySchema }, 
   const query = ctx.query;
   const db = getDb();
 
-  const filters: SQL[] = [];
+  // Named filter map so each facet can exclude its own filter cleanly.
+  const filterMap: Record<string, SQL | undefined> = {
+    q: undefined,
+    status: undefined,
+    category: undefined,
+    location: undefined,
+    risk: undefined,
+  };
   if (query.q) {
     const needle = `%${query.q}%`;
-    const titleLike = ilike(listings.title, needle);
-    const publicIdLike = ilike(listings.publicId, needle);
-    filters.push(or(titleLike, publicIdLike) as SQL);
+    filterMap.q = or(ilike(listings.title, needle), ilike(listings.publicId, needle)) as SQL;
   }
   if (query.status) {
-    filters.push(eq(listings.status, query.status));
+    filterMap.status = eq(listings.status, query.status);
   }
   if (query.category) {
-    filters.push(eq(categories.slug, query.category));
+    filterMap.category = eq(categories.slug, query.category);
   }
   if (query.location) {
-    filters.push(eq(locations.slug, query.location));
+    filterMap.location = eq(locations.slug, query.location);
   }
   if (query.minRisk !== undefined) {
-    filters.push(gte(listings.riskScore, query.minRisk));
+    filterMap.risk = gte(listings.riskScore, query.minRisk);
   }
   if (query.maxRisk !== undefined) {
-    filters.push(lte(listings.riskScore, query.maxRisk));
+    filterMap.risk =
+      query.maxRisk !== undefined
+        ? (and(
+            gte(listings.riskScore, query.minRisk ?? 0),
+            lte(listings.riskScore, query.maxRisk),
+          ) as SQL)
+        : filterMap.risk;
   }
-  const where = filters.length > 0 ? and(...filters) : undefined;
+  const activeFilters = Object.values(filterMap).filter((value) => value !== undefined) as SQL[];
+  const where = activeFilters.length > 0 ? and(...activeFilters) : undefined;
+  /** `where` minus one facet's own filter (for that facet's live counts). */
+  const whereExcluding = (key: string) => {
+    const rest = activeFilters.filter((filter) => filter !== filterMap[key]);
+    return rest.length > 0 ? and(...rest) : undefined;
+  };
 
   const columns = {
     publicId: listings.publicId,
@@ -107,6 +124,45 @@ export const GET = apiRoute({ auth: "admin", query: adminListingsQuerySchema }, 
     .limit(query.pageSize)
     .offset((query.page - 1) * query.pageSize);
 
+  // SQL facet counts — each facet excludes its own filter so the picker
+  // always shows the platform-wide distribution.
+  const statusCounts = await db
+    .select({ status: listings.status, count: sql<number>`count(*)::int` })
+    .from(listings)
+    .innerJoin(categories, eq(listings.categoryId, categories.id))
+    .leftJoin(locations, eq(listings.locationId, locations.id))
+    .leftJoin(user, eq(listings.userId, user.id))
+    .where(whereExcluding("status"))
+    .groupBy(listings.status);
+  const categoryCounts = await db
+    .select({ category: categories.slug, count: sql<number>`count(*)::int` })
+    .from(listings)
+    .innerJoin(categories, eq(listings.categoryId, categories.id))
+    .leftJoin(locations, eq(listings.locationId, locations.id))
+    .leftJoin(user, eq(listings.userId, user.id))
+    .where(whereExcluding("category"))
+    .groupBy(categories.slug);
+  const locationCounts = await db
+    .select({ location: locations.slug, count: sql<number>`count(*)::int` })
+    .from(listings)
+    .innerJoin(categories, eq(listings.categoryId, categories.id))
+    .leftJoin(locations, eq(listings.locationId, locations.id))
+    .leftJoin(user, eq(listings.userId, user.id))
+    .where(whereExcluding("location"))
+    .groupBy(locations.slug);
+
+  const toCounts = (
+    rows: Array<{
+      status?: string;
+      category?: string | null;
+      location?: string | null;
+      count: number;
+    }>,
+  ) =>
+    Object.fromEntries(
+      rows.map((row) => [String(row.status ?? row.category ?? row.location), row.count]),
+    );
+
   if (query.format === "csv") {
     const lines = [CSV_COLUMNS.join(",")];
     for (const row of rows) {
@@ -136,7 +192,14 @@ export const GET = apiRoute({ auth: "admin", query: adminListingsQuerySchema }, 
   }
 
   return ok(
-    { items: rows },
+    {
+      items: rows,
+      facets: {
+        status: toCounts(statusCounts),
+        category: toCounts(categoryCounts),
+        location: toCounts(locationCounts),
+      },
+    },
     { total: countRow?.count ?? 0, page: query.page, pageSize: query.pageSize },
   );
 });

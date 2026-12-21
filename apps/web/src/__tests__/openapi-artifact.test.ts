@@ -24,14 +24,15 @@ describe("OpenAPI artifact parity (apps/docs)", () => {
     expect(artifact).toEqual(live);
   });
 
-  it("is a complete OpenAPI 3.1 document with all 39 paths", () => {
+  it("is a complete OpenAPI 3.1 document with all 40 paths", () => {
     expect(artifact.openapi).toBe("3.1.0");
     const paths = Object.keys((artifact.paths ?? {}) as Record<string, unknown>);
-    expect(paths.length).toBe(39);
+    expect(paths.length).toBe(40);
     expect(paths).toContain("/api/v1/health");
     expect(paths).toContain("/api/v1/listings");
     // Phase 5 admin safeguard endpoints stay documented.
     expect(paths).toContain("/api/v1/admin/users/{id}/revoke-sessions");
+    expect(paths).toContain("/api/v1/admin/users/{id}/sessions/{sessionId}");
     expect(paths).toContain("/api/v1/admin/users/{id}/ban");
     // Phase 6 MCP transport note is present.
     expect((artifact.info as { description: string }).description).toContain("/api/mcp");

@@ -526,6 +526,12 @@ const ROUTES: PathSpec[] = [
   {
     path: "/admin/users/{id}",
     methods: {
+      get: {
+        summary: "User investigation payload (profile, listings, reports, sessions, API keys)",
+        tag: "Admin",
+        auth: "admin",
+        extraParams: [pathParameter("id", "User uuid")],
+      },
       patch: {
         summary: "Update a user (role, trust score, profile fields)",
         tag: "Admin",
@@ -556,6 +562,17 @@ const ROUTES: PathSpec[] = [
         auth: "admin",
         body: { name: "BanUserBody", schema: banUserBodySchema },
         extraParams: [pathParameter("id", "User uuid")],
+      },
+    },
+  },
+  {
+    path: "/admin/users/{id}/sessions/{sessionId}",
+    methods: {
+      delete: {
+        summary: "Revoke one Better Auth session of a user",
+        tag: "Admin",
+        auth: "admin",
+        extraParams: [pathParameter("id", "User uuid"), pathParameter("sessionId", "Session uuid")],
       },
     },
   },
