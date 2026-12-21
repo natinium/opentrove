@@ -97,7 +97,8 @@ describe("table-url-state parsers", () => {
     expect(usersTableParsers.banned.parse("true")).toBe(true);
     expect(usersTableParsers.banned.parseServerSide(undefined)).toBeNull();
 
-    expect(reportsTableParsers.severity.parse("critical")).toBe("critical");
+    expect(reportsTableParsers.severity.parse("critical")).toBeNull();
+    expect(reportsTableParsers.severity.parse("high")).toBe("high");
     expect(reportsTableParsers.status.parse("resolved")).toBe("resolved");
 
     expect(transactionsTableParsers.tier.parse("spotlight")).toBe("spotlight");

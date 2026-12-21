@@ -589,7 +589,7 @@ export function ModerationView() {
 }
 
 /** Bulk/single rejection reason form (TanStack Form v1 + Zod 4 + `<Field>`). */
-function RejectReasonForm({
+export function RejectReasonForm({
   isPending,
   submitLabel,
   onSubmit,

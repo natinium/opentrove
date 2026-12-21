@@ -26,7 +26,9 @@ integration("hybrid search (tsvector + pg_trgm + JSONB)", () => {
     const macbook = result.items.find((item) => item.publicId === "AD-4821");
     expect(macbook?.seller.handle).toBe("elena");
     expect(macbook?.category.slug).toBe("electronics");
-    expect(macbook?.imageUrl).toContain("ad-4821");
+    // 9A seeded real photo URLs; the `ad-4821` placeholder pattern only
+    // applies to listings without gallery rows. Any resolved URL is valid.
+    expect(macbook?.imageUrl).toMatch(/^(https?:\/\/|ad-)/);
     expect(macbook?.relevance).toBeGreaterThan(0);
   });
 
