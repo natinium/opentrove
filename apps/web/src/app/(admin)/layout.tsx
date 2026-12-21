@@ -6,9 +6,11 @@
  * get the 403 screen with zero admin chrome; unauthenticated visitors are
  * redirected to sign-in with a `next` hint. `connection()` opts the
  * segment into request-time rendering (`cacheComponents`) before the
- * session read.
+ * session read. The `sidebar_state` cookie (written by the shadcn
+ * `<SidebarProvider>` on every toggle, 7-day max-age) seeds the
+ * collapse state server-side so the first paint matches.
  */
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { AdminDenied } from "@/components/admin/admin-denied";
@@ -24,7 +26,10 @@ export const instant = false;
 
 export default async function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   await connection();
-  const session = await getAuth().api.getSession({ headers: await headers() });
+  const [session, cookieStore] = await Promise.all([
+    getAuth().api.getSession({ headers: await headers() }),
+    cookies(),
+  ]);
   if (!session?.user) {
     redirect("/auth/sign-in?next=/admin");
   }
@@ -39,8 +44,10 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
   if (!canAccessAdmin(user)) {
     return <AdminDenied />;
   }
+  const sidebarCookie = cookieStore.get("sidebar_state")?.value;
+  const defaultOpen = sidebarCookie !== "false";
   return (
-    <AdminShell user={user} role={session.user.role}>
+    <AdminShell user={user} role={session.user.role} defaultOpen={defaultOpen}>
       {children}
     </AdminShell>
   );
