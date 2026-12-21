@@ -53,6 +53,22 @@ export const BRAND_TOKENS: readonly BrandToken[] = [
   { name: "input", light: "#CBD5E1", dark: "rgba(255, 255, 255, 0.18)", usage: "Form controls" },
   { name: "ring", light: "#261598", dark: "#7548D2", usage: "Focus rings" },
   { name: "card", light: "#FFFFFF", dark: "#080523", usage: "Nebula cards" },
+  {
+    name: "chart-1",
+    light: "#010094",
+    dark: "#4F46E5",
+    usage: "Chart series 1 (primary)",
+  },
+  { name: "chart-2", light: "#261598", dark: "#7548D2", usage: "Chart series 2" },
+  { name: "chart-3", light: "#4F46E5", dark: "#261598", usage: "Chart series 3" },
+  { name: "chart-4", light: "#7548D2", dark: "#1A1652", usage: "Chart series 4" },
+  { name: "chart-5", light: "#C7D2FE", dark: "#C7D2FE", usage: "Chart series 5 (muted)" },
+  {
+    name: "chart-6",
+    light: "#0891B2",
+    dark: "#00E7FF",
+    usage: "Chart series 6 (cyan deltas, hover accents)",
+  },
 ] as const;
 
 /** Gradient utilities available across opentrove apps. */

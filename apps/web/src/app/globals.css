@@ -21,6 +21,7 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+  --color-chart-6: var(--chart-6);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -81,6 +82,18 @@
   --chart-3: #4f46e5;
   --chart-4: #7548d2;
   --chart-5: #c7d2fe;
+  --chart-6: #0891b2;
+  /* TanStack Charts token contract (Phase 9C): 1:1 with --chart-1..6. */
+  --ts-chart-1: var(--chart-1);
+  --ts-chart-2: var(--chart-2);
+  --ts-chart-3: var(--chart-3);
+  --ts-chart-4: var(--chart-4);
+  --ts-chart-5: var(--chart-5);
+  --ts-chart-6: var(--chart-6);
+  --ts-chart-grid: var(--border);
+  --ts-chart-tick: var(--muted-foreground);
+  --ts-chart-tooltip-bg: var(--popover);
+  --ts-chart-tooltip-fg: var(--popover-foreground);
   --radius: 0.75rem;
   --sidebar: #f7f8fc;
   --sidebar-foreground: #09090b;
@@ -117,6 +130,7 @@
   --chart-3: #261598;
   --chart-4: #1a1652;
   --chart-5: #c7d2fe;
+  --chart-6: #00e7ff;
   --sidebar: #080523;
   --sidebar-foreground: #f8fafc;
   --sidebar-primary: #4f46e5;
