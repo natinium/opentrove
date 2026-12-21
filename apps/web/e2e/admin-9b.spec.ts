@@ -10,7 +10,9 @@ import { demoSignIn } from "./helpers";
 
 async function adminPage(page: Page): Promise<void> {
   await demoSignIn(page, "Demo Admin");
-  await expect(page).toHaveURL(/\/admin/);
+  // v2 sign-in lands on /explore; the ops plane is reached explicitly.
+  await page.goto("/admin");
+  await expect(page.locator("[data-slot='sidebar']").first()).toBeVisible();
 }
 
 test.describe("Admin shell & palette", () => {
@@ -22,25 +24,29 @@ test.describe("Admin shell & palette", () => {
     await page.goto("/admin/moderation");
     const sidebar = page.locator("[data-slot='sidebar']").first();
     await expect(sidebar).toBeVisible();
+    await expect(sidebar).toHaveAttribute("data-state", "expanded");
 
-    await page.keyboard.press("Meta+b");
-    await expect(page.locator("[data-slot='sidebar-wrapper']")).toHaveAttribute(
-      "data-state",
-      /collapsed|./,
-    );
+    await page.keyboard.press("ControlOrMeta+b");
+    await expect(sidebar).toHaveAttribute("data-state", "collapsed");
+
     // The cookie is written by the provider; reload keeps the collapsed rail.
     await page.reload();
-    await expect(page.locator("[data-slot='sidebar']").first()).toBeVisible();
-    const collapsed = await page
-      .locator("[data-slot='sidebar-wrapper']")
-      .getAttribute("data-collapsible");
-    // Restored state must not force-open (cookie defaultOpen respected).
-    expect(collapsed === null || collapsed === "").toBeTruthy();
+    await expect(page.locator("[data-slot='sidebar']").first()).toHaveAttribute(
+      "data-state",
+      "collapsed",
+    );
+
+    // Leave the shell expanded for the journeys that follow.
+    await page.keyboard.press("ControlOrMeta+b");
+    await expect(page.locator("[data-slot='sidebar']").first()).toHaveAttribute(
+      "data-state",
+      "expanded",
+    );
   });
 
   test("⌘K opens the ops palette and jumps to a listing by AD-id", async ({ page }) => {
     await page.goto("/admin/moderation");
-    await page.keyboard.press("Meta+k");
+    await page.keyboard.press("ControlOrMeta+k");
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
 
@@ -59,7 +65,7 @@ test.describe("Admin shell & palette", () => {
     await expect(page).toHaveURL(/status=pending&sort=riskScore\.asc/);
     await page.reload();
     await expect(page).toHaveURL(/status=pending&sort=riskScore\.asc/);
-    await expect(page.getByLabel("Status")).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Status" })).toBeVisible();
   });
 });
 
