@@ -26,6 +26,8 @@ import {
   transactions,
   user,
   userPreferences,
+  type WebhookDelivery,
+  webhookDeliveries,
   webhooks,
 } from "./schema/index";
 
@@ -57,6 +59,7 @@ function seedWebhookSecret(publicId: string): string {
 const DAY_MS = 24 * 60 * 60 * 1000;
 const daysFromNow = (days: number): Date => new Date(Date.now() + days * DAY_MS);
 const daysAgo = (days: number): Date => new Date(Date.now() - days * DAY_MS);
+const hoursAgo = (hours: number): Date => new Date(Date.now() - hours * 60 * 60 * 1000);
 
 // ---------------------------------------------------------------------------
 // Category attribute schemas (the dynamic-forms contract)
@@ -991,6 +994,161 @@ const WEBHOOK_SEED = [
   },
 ] as const;
 
+/**
+ * Delivery ledger seed (Phase 9C): eight deterministic rows across the two
+ * seeded webhooks — five successful `200` deliveries and three failures
+ * (two `500` responses + one timeout) so 1-click Retry and the success-rate
+ * summary demonstrate out of the box.
+ */
+const WEBHOOK_DELIVERY_SEED: WebhookDelivery[] = [
+  {
+    id: seedUuid("delivery:WH-101:1"),
+    webhookId: seedUuid("webhook:WH-101"),
+    event: "listing.created",
+    attempt: 1,
+    ok: true,
+    statusCode: 200,
+    latencyMs: 142,
+    requestPayload: {
+      id: seedUuid("delivery-payload:WH-101:1"),
+      event: "listing.created",
+      data: { listing: { publicId: "AD-4821", title: "MacBook Pro M4 Max" } },
+    },
+    responseBody: '{"received":true}',
+    errorText: null,
+    createdAt: daysAgo(6),
+  },
+  {
+    id: seedUuid("delivery:WH-101:2"),
+    webhookId: seedUuid("webhook:WH-101"),
+    event: "listing.moderated",
+    attempt: 1,
+    ok: true,
+    statusCode: 200,
+    latencyMs: 98,
+    requestPayload: {
+      id: seedUuid("delivery-payload:WH-101:2"),
+      event: "listing.moderated",
+      data: { listing: { publicId: "AD-4777" }, decision: { action: "flag" } },
+    },
+    responseBody: '{"received":true}',
+    errorText: null,
+    createdAt: daysAgo(2),
+  },
+  {
+    id: seedUuid("delivery:WH-101:3"),
+    webhookId: seedUuid("webhook:WH-101"),
+    event: "boost.paid",
+    attempt: 1,
+    ok: false,
+    statusCode: 500,
+    latencyMs: 210,
+    requestPayload: {
+      id: seedUuid("delivery-payload:WH-101:3"),
+      event: "boost.paid",
+      data: { transaction: { publicId: "TX-7802" }, tier: "spotlight" },
+    },
+    responseBody: '{"error":"internal subscriber failure"}',
+    errorText: "Subscriber responded HTTP 500",
+    createdAt: daysAgo(1),
+  },
+  {
+    id: seedUuid("delivery:WH-101:4"),
+    webhookId: seedUuid("webhook:WH-101"),
+    event: "boost.paid",
+    attempt: 2,
+    ok: true,
+    statusCode: 200,
+    latencyMs: 121,
+    requestPayload: {
+      id: seedUuid("delivery-payload:WH-101:3"),
+      event: "boost.paid",
+      data: { transaction: { publicId: "TX-7802" }, tier: "spotlight" },
+    },
+    responseBody: '{"received":true}',
+    errorText: null,
+    createdAt: daysAgo(1),
+  },
+  {
+    id: seedUuid("delivery:WH-101:5"),
+    webhookId: seedUuid("webhook:WH-101"),
+    event: "listing.created",
+    attempt: 1,
+    ok: false,
+    statusCode: null,
+    latencyMs: 5003,
+    requestPayload: {
+      id: seedUuid("delivery-payload:WH-101:5"),
+      event: "listing.created",
+      data: { listing: { publicId: "AD-4785" } },
+    },
+    responseBody: null,
+    errorText: "The operation was aborted due to reaching the timeout of 5000 milliseconds",
+    createdAt: hoursAgo(9),
+  },
+  {
+    id: seedUuid("delivery:WH-102:1"),
+    webhookId: seedUuid("webhook:WH-102"),
+    event: "report.created",
+    attempt: 1,
+    ok: true,
+    statusCode: 200,
+    latencyMs: 87,
+    requestPayload: {
+      id: seedUuid("delivery-payload:WH-102:1"),
+      event: "report.created",
+      data: { report: { publicId: "RPT-902", reason: "Suspected scam" } },
+    },
+    responseBody: '{"received":true}',
+    errorText: null,
+    createdAt: daysAgo(2),
+  },
+  {
+    id: seedUuid("delivery:WH-102:2"),
+    webhookId: seedUuid("webhook:WH-102"),
+    event: "report.created",
+    attempt: 1,
+    ok: false,
+    statusCode: 500,
+    latencyMs: 174,
+    requestPayload: {
+      id: seedUuid("delivery-payload:WH-102:2"),
+      event: "report.created",
+      data: { report: { publicId: "RPT-903" } },
+    },
+    responseBody: null,
+    errorText: "Subscriber responded HTTP 500",
+    createdAt: hoursAgo(30),
+  },
+  {
+    id: seedUuid("delivery:WH-102:3"),
+    webhookId: seedUuid("webhook:WH-102"),
+    event: "ping",
+    attempt: 1,
+    ok: true,
+    statusCode: 200,
+    latencyMs: 64,
+    requestPayload: {
+      id: seedUuid("delivery-payload:WH-102:3"),
+      event: "ping",
+      data: { ping: true },
+    },
+    responseBody: '{"pong":true}',
+    errorText: null,
+    createdAt: hoursAgo(3),
+  },
+];
+
+/**
+ * Prototype queue rows whose SLA clock is deliberately aged so the ops
+ * badges show every band immediately (amber >15m, orange >1h, rose >24h).
+ */
+const SLA_AGED_PROTOTYPES = [
+  { publicId: "AD-4777", status: "flagged", hours: 36 },
+  { publicId: "AD-4782", status: "pending", hours: 30 },
+  { publicId: "AD-4785", status: "pending", hours: 2 },
+] as const;
+
 const AUDIT_LOG_SEED = [
   {
     id: seedUuid("audit:AUD-0501"),
@@ -1060,6 +1218,7 @@ export interface SeedResult {
   reports: number;
   transactions: number;
   webhooks: number;
+  webhookDeliveries: number;
   auditLogs: number;
   announcements: number;
   platformSettings: number;
@@ -1173,6 +1332,19 @@ export async function seedOpenTrove(db: OpenTroveDatabase): Promise<SeedResult> 
     .values(WEBHOOK_SEED.map((hook) => ({ ...hook, events: [...hook.events] })))
     .onConflictDoNothing();
   await db
+    .insert(webhookDeliveries)
+    .values([...WEBHOOK_DELIVERY_SEED])
+    .onConflictDoNothing();
+  // Age the prototype SLA clocks (idempotent relative-to-now update) so the
+  // ops queue shows amber/orange/rose aging bands immediately, including on
+  // databases seeded before Phase 9C.
+  for (const prototype of SLA_AGED_PROTOTYPES) {
+    await db
+      .update(listings)
+      .set({ statusChangedAt: hoursAgo(prototype.hours) })
+      .where(and(eq(listings.publicId, prototype.publicId), eq(listings.status, prototype.status)));
+  }
+  await db
     .insert(auditLogs)
     .values([...AUDIT_LOG_SEED])
     .onConflictDoNothing();
@@ -1204,6 +1376,7 @@ export async function seedOpenTrove(db: OpenTroveDatabase): Promise<SeedResult> 
     reports: await count(db, "reports"),
     transactions: await count(db, "transactions"),
     webhooks: await count(db, "webhooks"),
+    webhookDeliveries: await count(db, "webhook_deliveries"),
     auditLogs: await count(db, "audit_logs"),
     announcements: await count(db, "announcements"),
     platformSettings: await count(db, "platform_settings"),

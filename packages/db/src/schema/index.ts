@@ -43,6 +43,8 @@ import {
   type Transaction,
   transactions,
   type Webhook,
+  type WebhookDelivery,
+  webhookDeliveries,
   webhooks,
 } from "./ops";
 
@@ -175,6 +177,17 @@ export const transactionsRelations = relations(transactions, ({ one }) => ({
   user: one(user, { fields: [transactions.userId], references: [user.id] }),
 }));
 
+export const webhooksRelations = relations(webhooks, ({ many }) => ({
+  deliveries: many(webhookDeliveries),
+}));
+
+export const webhookDeliveriesRelations = relations(webhookDeliveries, ({ one }) => ({
+  webhook: one(webhooks, {
+    fields: [webhookDeliveries.webhookId],
+    references: [webhooks.id],
+  }),
+}));
+
 /**
  * The complete schema object handed to `drizzle(pool, { schema })` so the
  * relational query API (`db.query.*`) works everywhere.
@@ -196,6 +209,7 @@ export const schema = {
   reports,
   transactions,
   webhooks,
+  webhookDeliveries,
   auditLogs,
   announcements,
   platformSettings,
@@ -214,6 +228,8 @@ export const schema = {
   messagesRelations,
   reportsRelations,
   transactionsRelations,
+  webhooksRelations,
+  webhookDeliveriesRelations,
 } as const;
 
 export type OpenTroveSchema = typeof schema;
@@ -239,4 +255,5 @@ export type {
   UserPreferences,
   Verification,
   Webhook,
+  WebhookDelivery,
 };

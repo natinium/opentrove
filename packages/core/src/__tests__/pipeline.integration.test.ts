@@ -7,6 +7,7 @@ import {
   type Listing,
   listings,
   transactions,
+  webhookDeliveries,
   webhooks,
 } from "@opentrove/db";
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -50,6 +51,8 @@ integration("plugin pipeline", () => {
   const FIXTURE_TITLES = [
     "Sony WH-1000XM6 Headphones (Test Fixture)",
     "Kindle Paperwhite Signature Edition",
+    "Fujifilm X100VI Silver Fixture",
+    "Anker Soundcore Liberty 4 Fixture",
   ];
 
   beforeAll(async () => {
@@ -223,6 +226,139 @@ integration("plugin pipeline", () => {
       .where(eq(webhooks.publicId, "WH-101"))
       .limit(1);
     expect(after?.deliveriesCount).toBeGreaterThanOrEqual(1);
+  });
+
+  it("records a successful webhook_deliveries ledger row for every dispatch", async () => {
+    const [whRow] = await db
+      .select()
+      .from(webhooks)
+      .where(eq(webhooks.publicId, "WH-101"))
+      .limit(1);
+    if (!whRow) throw new Error("WH-101 missing");
+
+    const rows = await db
+      .select()
+      .from(webhookDeliveries)
+      .where(eq(webhookDeliveries.webhookId, whRow.id))
+      .orderBy(sql`${webhookDeliveries.createdAt} desc`)
+      .limit(10);
+
+    const listingCreated = rows.find(
+      (row) => row.event === "listing.created" && row.ok && row.statusCode === 200,
+    );
+    expect(listingCreated).toBeDefined();
+    expect(listingCreated?.attempt).toBe(1);
+    expect(listingCreated?.latencyMs).toBeGreaterThanOrEqual(0);
+    const payload = listingCreated?.requestPayload as { event?: string; data?: unknown };
+    expect(payload?.event).toBe("listing.created");
+    expect(payload?.data).toBeDefined();
+  });
+
+  it("records a failed ledger row (HTTP 500 subscriber) with ok=false", async () => {
+    // Point WH-101 (subscribed to listing.created) at a failing endpoint,
+    // dispatch a real listing creation, then restore the working receiver.
+    const failing = createServer((_req, res) => {
+      res.writeHead(500, { "content-type": "application/json" });
+      res.end('{"error":"internal subscriber failure"}');
+    });
+    await new Promise<void>((resolve) => failing.listen(0, "127.0.0.1", resolve));
+    const address = failing.address();
+    const failingUrl =
+      address && typeof address === "object" ? `http://127.0.0.1:${address.port}/fail` : "";
+
+    try {
+      await db.update(webhooks).set({ url: failingUrl }).where(eq(webhooks.publicId, "WH-101"));
+
+      const instance = buildInstance();
+      const electronics = await categoryIdBySlug("electronics");
+      await instance.services.listings.create(
+        {
+          title: "Fujifilm X100VI Silver Fixture",
+          description:
+            "Fujifilm X100VI in classic silver with the original leather strap and two batteries.",
+          priceCents: 159900,
+          categoryId: electronics,
+          condition: "like_new",
+          attributes: { brand: "Fujifilm", warranty: "None" },
+        },
+        { sellerId: "usr_soren_lindqvist" },
+      );
+
+      const [whRow] = await db
+        .select()
+        .from(webhooks)
+        .where(eq(webhooks.publicId, "WH-101"))
+        .limit(1);
+      const rows = await db
+        .select()
+        .from(webhookDeliveries)
+        .where(
+          and(eq(webhookDeliveries.webhookId, whRow?.id ?? ""), eq(webhookDeliveries.ok, false)),
+        )
+        .orderBy(sql`${webhookDeliveries.createdAt} desc`)
+        .limit(3);
+      const failure = rows.find((row) => row.statusCode === 500);
+      expect(failure).toBeDefined();
+      expect(failure?.errorText).toContain("HTTP 500");
+    } finally {
+      await db.update(webhooks).set({ url: webhookUrl }).where(eq(webhooks.publicId, "WH-101"));
+      await new Promise<void>((resolve) => failing.close(() => resolve()));
+      await db
+        .delete(listings)
+        .where(
+          and(
+            eq(listings.title, "Fujifilm X100VI Silver Fixture"),
+            sql`${listings.publicId} ~ '^AD-[0-9]{5}$'`,
+          ),
+        );
+    }
+  });
+
+  it("restarts the SLA clock (statusChangedAt) on moderation decisions", async () => {
+    const instance = buildInstance();
+    const electronics = await categoryIdBySlug("electronics");
+    const created = await instance.services.listings.create(
+      {
+        title: "Anker Soundcore Liberty 4 Fixture",
+        description:
+          "Anker Soundcore Liberty 4 earbuds with the charging case, barely used and fully boxed.",
+        priceCents: 8900,
+        categoryId: electronics,
+        condition: "good",
+        attributes: { brand: "Anker" },
+      },
+      { sellerId: "usr_soren_lindqvist" },
+    );
+
+    try {
+      const inserted = created.listing;
+      // Creation starts the clock.
+      expect(inserted.statusChangedAt.getTime()).toBeGreaterThan(Date.now() - 60_000);
+
+      // Backdate the clock, then decide — the decision must restart it.
+      const backdated = new Date(Date.now() - 3 * 86_400_000);
+      await db
+        .update(listings)
+        .set({ statusChangedAt: backdated })
+        .where(eq(listings.id, inserted.id));
+
+      const decided = await instance.services.moderation.decide({
+        listingId: inserted.id,
+        action: "approve",
+        moderatorId: "usr_admin",
+      });
+      expect(decided.listing.status).toBe("approved");
+      expect(decided.listing.statusChangedAt.getTime()).toBeGreaterThan(Date.now() - 60_000);
+    } finally {
+      await db
+        .delete(listings)
+        .where(
+          and(
+            eq(listings.title, "Anker Soundcore Liberty 4 Fixture"),
+            sql`${listings.publicId} ~ '^AD-[0-9]{5}$'`,
+          ),
+        );
+    }
   });
 
   it("records a boost ledger row inside a transaction and delivers boost.paid", async () => {

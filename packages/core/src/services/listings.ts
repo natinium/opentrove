@@ -218,6 +218,8 @@ export async function createListing(
       isNegotiable: hookContext.input.isNegotiable ?? true,
       condition: input.condition,
       status,
+      // New listings start the SLA clock at creation.
+      statusChangedAt: now,
       featured: mergedPatch.featured ?? false,
       featuredTier: mergedPatch.featuredTier ?? "standard",
       featuredUntil: mergedPatch.featuredUntil ?? null,

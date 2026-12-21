@@ -113,6 +113,40 @@ export const webhooks = pgTable("webhooks", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+/**
+ * Append-only delivery ledger for every outgoing webhook dispatch (live
+ * events and pings). Payloads/responses are truncated server-side to keep
+ * rows bounded; retention is 30 days (webhook-deliveries-cleanup cron).
+ */
+export const webhookDeliveries = pgTable(
+  "webhook_deliveries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    webhookId: uuid("webhook_id")
+      .notNull()
+      .references(() => webhooks.id, { onDelete: "cascade" }),
+    /** Event name (`listing.created`, `ping`, …). */
+    event: varchar("event", { length: 60 }).notNull(),
+    /** 1 = first dispatch; retries increment (`attempt = original + 1`). */
+    attempt: integer("attempt").notNull().default(1),
+    ok: boolean("ok").notNull(),
+    /** HTTP status of the subscriber response (null on timeout/network). */
+    statusCode: integer("status_code"),
+    latencyMs: integer("latency_ms"),
+    /** Signed request body, safely truncated to <= 4 KB. */
+    requestPayload: jsonb("request_payload").$type<Record<string, unknown>>(),
+    /** Subscriber response body, safely truncated to <= 2 KB. */
+    responseBody: text("response_body"),
+    /** Timeout / network error text (null on success). */
+    errorText: text("error_text"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("idx_webhook_deliveries_hook_created").on(t.webhookId, t.createdAt)],
+);
+
+export type WebhookDelivery = typeof webhookDeliveries.$inferSelect;
+export type NewWebhookDelivery = typeof webhookDeliveries.$inferInsert;
+
 /** Append-only audit trail across moderation, billing, trust, and MCP. */
 export const auditLogs = pgTable(
   "audit_logs",

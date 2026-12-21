@@ -27,7 +27,7 @@ export const POST = apiRoute({ auth: "admin" }, async (ctx) => {
   try {
     result = await ctx.opentrove.endpoints.invoke("opentrove-webhooks", "POST", "/ping", {
       role: "admin",
-      body: { url: webhook.url, secret: webhook.secret },
+      body: { url: webhook.url, secret: webhook.secret, webhookId: webhook.id, attempt: 1 },
     });
   } catch (error) {
     await writeAudit(db, {

@@ -145,6 +145,16 @@ export const listings = pgTable(
     riskScore: integer("risk_score").notNull().default(95),
     riskReasons: jsonb("risk_reasons").$type<string[]>().notNull().default([]),
     similarityFlag: boolean("similarity_flag").notNull().default(false),
+    /**
+     * When the listing last changed moderation/status state — the SLA
+     * aging clock for the ops queue (set on every transition, seed and
+     * expiry included). `defaultNow()` covers the initial insert.
+     */
+    statusChangedAt: timestamp("status_changed_at").notNull().defaultNow(),
+    /** Moderator currently working this listing (`null` = unassigned). */
+    assignedToUserId: text("assigned_to_user_id").references((): AnyPgColumn => user.id, {
+      onDelete: "set null",
+    }),
     /** Dynamic category attributes validated by `buildCategoryAttributeSchema`. */
     attributes: jsonb("attributes").$type<Record<string, unknown>>().notNull().default({}),
     viewsCount: integer("views_count").notNull().default(0),
@@ -167,6 +177,9 @@ export const listings = pgTable(
     index("idx_listings_feed").on(t.status, t.featured, t.createdAt),
     index("idx_listings_cat_price").on(t.status, t.categoryId, t.priceCents),
     index("idx_listings_user_status").on(t.userId, t.status),
+    /** SLA aging: queue position and per-moderator workload scans. */
+    index("idx_listings_status_changed").on(t.status, t.statusChangedAt),
+    index("idx_listings_assignee_status").on(t.assignedToUserId, t.status),
   ],
 );
 

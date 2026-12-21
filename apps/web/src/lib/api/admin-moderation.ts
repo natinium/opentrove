@@ -151,7 +151,11 @@ export async function applyAdminDecision(
       featuredUntil,
       // Featuring publishes a pending listing; other statuses stay as-is.
       ...(listing.status === "pending"
-        ? { status: "approved", publishedAt: listing.publishedAt ?? now() }
+        ? {
+            status: "approved" as const,
+            publishedAt: listing.publishedAt ?? now(),
+            statusChangedAt: now(),
+          }
         : {}),
       updatedAt: now(),
     })

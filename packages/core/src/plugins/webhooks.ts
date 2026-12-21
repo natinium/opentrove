@@ -5,7 +5,7 @@
  * non-blocking error handling.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { type Webhook, webhooks } from "@opentrove/db";
+import { type Webhook, webhookDeliveries, webhooks } from "@opentrove/db";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { OpenTroveError } from "../errors";
@@ -47,7 +47,45 @@ export const WebhooksOptionsSchema = z.object({
 
 export type WebhooksOptions = z.infer<typeof WebhooksOptionsSchema>;
 
-/** Signs a webhook body: `sha256=<hex digest>`. */
+/** `requestPayload` jsonb is capped at 4 KB (serialized). */
+const MAX_REQUEST_BYTES = 4_096;
+/** `responseBody` text is capped at 2 KB. */
+const MAX_RESPONSE_BYTES = 2_048;
+
+/** Safely truncates stored response/error text to the ledger budget. */
+function truncateText(value: string | null | undefined, maxBytes: number): string | null {
+  if (!value) return null;
+  // Multi-byte safe: slice by characters then verify encoded size.
+  let text = value;
+  while (Buffer.byteLength(text, "utf8") > maxBytes) {
+    text = text.slice(0, Math.floor(text.length * 0.9));
+  }
+  return text.length === value.length ? text : `${text}…[truncated]`;
+}
+
+/**
+ * Stores the signed request body as bounded JSONB. Payloads that fit are
+ * stored verbatim (objects survive a JSONB round-trip); oversized ones
+ * collapse into a marker object carrying a character preview.
+ */
+function truncatePayload(payload: WebhookPayload): Record<string, unknown> {
+  const serialized = JSON.stringify(payload);
+  if (Buffer.byteLength(serialized, "utf8") <= MAX_REQUEST_BYTES) {
+    return payload as unknown as Record<string, unknown>;
+  }
+  const preview = truncateText(serialized, MAX_REQUEST_BYTES - 128) ?? "";
+  return {
+    truncated: true,
+    event: payload.event,
+    payloadId: payload.id,
+    preview,
+  };
+}
+
+/**
+ * Signs a webhook body: `sha256=<hex digest>`. Exported so the admin
+ * retry route can re-sign a stored payload with the current secret.
+ */
 export function signWebhookPayload(secret: string, body: string): string {
   return `sha256=${createHmac("sha256", secret).update(body, "utf8").digest("hex")}`;
 }
@@ -60,6 +98,32 @@ export function verifyWebhookSignature(secret: string, body: string, signature: 
     return false;
   }
   return timingSafeEqual(expected, received);
+}
+
+/**
+ * Records one delivery attempt in the `webhook_deliveries` ledger. Never
+ * throws — delivery bookkeeping must not break event dispatch.
+ */
+async function recordDelivery(
+  db: PluginEndpointContext["db"],
+  row: {
+    webhookId: string;
+    event: string;
+    attempt: number;
+    ok: boolean;
+    statusCode: number | null;
+    latencyMs: number | null;
+    requestPayload: Record<string, unknown> | null;
+    responseBody: string | null;
+    errorText: string | null;
+  },
+): Promise<void> {
+  try {
+    await db.insert(webhookDeliveries).values(row);
+  } catch {
+    // Ledger write failures are swallowed: the dispatch outcome still
+    // reaches the caller through the return value.
+  }
 }
 
 /** Dispatches one event to every active webhook subscribed to it. */
@@ -84,27 +148,57 @@ export async function dispatchWebhookEvent(
       };
       const body = JSON.stringify(payload);
       const signature = signWebhookPayload(hook.secret, body);
-      const response = await fetch(hook.url, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-opentrove-signature": signature,
-          "x-opentrove-event": event,
-        },
-        body,
-        signal: AbortSignal.timeout(options.timeoutMs),
-      });
-      if (!response.ok) {
-        throw new Error(`Webhook ${hook.publicId} responded ${response.status}`);
+      const requestPayload = truncatePayload(payload);
+      const startedAt = Date.now();
+      let okStatus = false;
+      let statusCode: number | null = null;
+      let responseBody: string | null = null;
+      let errorText: string | null = null;
+      try {
+        const response = await fetch(hook.url, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-opentrove-signature": signature,
+            "x-opentrove-event": event,
+          },
+          body,
+          signal: AbortSignal.timeout(options.timeoutMs),
+        });
+        statusCode = response.status;
+        okStatus = response.ok;
+        // Bounded read: oversized subscriber bodies still land truncated.
+        responseBody = truncateText(await response.text(), MAX_RESPONSE_BYTES);
+        if (!okStatus) {
+          errorText = `Subscriber responded HTTP ${response.status}`;
+        }
+      } catch (error) {
+        errorText = error instanceof Error ? error.message : "Delivery failed";
       }
-      await db
-        .update(webhooks)
-        .set({
-          deliveriesCount: sql`${webhooks.deliveriesCount} + 1`,
-          lastDeliveredAt: new Date(),
-        })
-        .where(eq(webhooks.id, hook.id));
-      delivered += 1;
+      const latencyMs = Date.now() - startedAt;
+
+      await recordDelivery(db, {
+        webhookId: hook.id,
+        event,
+        attempt: 1,
+        ok: okStatus,
+        statusCode,
+        latencyMs,
+        requestPayload,
+        responseBody,
+        errorText,
+      });
+
+      if (okStatus) {
+        await db
+          .update(webhooks)
+          .set({
+            deliveriesCount: sql`${webhooks.deliveriesCount} + 1`,
+            lastDeliveredAt: new Date(),
+          })
+          .where(eq(webhooks.id, hook.id));
+        delivered += 1;
+      }
     }),
   );
   // Non-blocking error handling: failed deliveries never throw upstream.
@@ -229,11 +323,15 @@ export function webhooksPlugin(
             .object({
               url: z.string().url().optional(),
               secret: z.string().min(8).optional(),
+              /** Ledger target: pass a webhook id to record the delivery. */
+              webhookId: z.string().uuid().optional(),
+              /** Attempt number of the recorded ledger row (default 1). */
+              attempt: z.number().int().positive().default(1),
             })
             .safeParse(ctx.body ?? {});
           if (!input.success) {
             throw OpenTroveError.validation(
-              "Invalid ping payload: provide an optional url and/or secret",
+              "Invalid ping payload: provide an optional url, secret, webhookId and attempt",
               input.error.issues,
             );
           }
@@ -251,6 +349,9 @@ export function webhooksPlugin(
           let delivered: boolean | undefined;
           let statusCode: number | undefined;
           if (input.data.url) {
+            const startedAt = Date.now();
+            let responseBody: string | null = null;
+            let errorText: string | null = null;
             try {
               const response = await fetch(input.data.url, {
                 method: "POST",
@@ -264,8 +365,29 @@ export function webhooksPlugin(
               });
               statusCode = response.status;
               delivered = response.ok;
-            } catch {
+              responseBody = truncateText(await response.text(), MAX_RESPONSE_BYTES);
+              if (!delivered) {
+                errorText = `Subscriber responded HTTP ${response.status}`;
+              }
+            } catch (error) {
               delivered = false;
+              errorText = error instanceof Error ? error.message : "Ping failed";
+            }
+            const latencyMs = Date.now() - startedAt;
+
+            // Every outgoing dispatch lands in the ledger — pings included.
+            if (input.data.webhookId) {
+              await recordDelivery(ctx.db, {
+                webhookId: input.data.webhookId,
+                event: "ping",
+                attempt: input.data.attempt,
+                ok: delivered === true,
+                statusCode: statusCode ?? null,
+                latencyMs,
+                requestPayload: truncatePayload(payload),
+                responseBody,
+                errorText,
+              });
             }
           }
 

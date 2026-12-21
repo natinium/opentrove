@@ -63,7 +63,11 @@ export const PATCH = apiRoute(
         ...(ctx.body.isNegotiable !== undefined ? { isNegotiable: ctx.body.isNegotiable } : {}),
         ...(ctx.body.priceSuffix !== undefined ? { priceSuffix: ctx.body.priceSuffix } : {}),
         ...(ctx.body.attributes !== undefined ? { attributes: ctx.body.attributes } : {}),
-        ...(ctx.body.status !== undefined ? { status: ctx.body.status } : {}),
+        // Every seller-driven status transition (publish, pause, mark sold,
+        // relist) restarts the SLA clock.
+        ...(ctx.body.status !== undefined
+          ? { status: ctx.body.status, statusChangedAt: new Date() }
+          : {}),
         updatedAt: new Date(),
       })
       .where(eq(listings.id, listing.id))

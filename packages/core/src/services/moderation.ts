@@ -96,6 +96,8 @@ export async function decideModeration(
       publishedAt,
       rejectionReason: input.action === "reject" ? (input.note ?? "Rejected by moderation") : null,
       updatedAt: new Date(),
+      // Restart the SLA aging clock on every moderation transition.
+      statusChangedAt: new Date(),
     })
     .where(eq(listings.id, existing.id))
     .returning();
