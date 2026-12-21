@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/webhook-deliveries-cleanup",
+      "schedule": "0 4 * * *"
+    }
+  ]
+}

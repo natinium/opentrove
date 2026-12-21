@@ -1068,6 +1068,59 @@ export interface WebhookPingResult {
   error?: string | null;
 }
 
+/** One row of the `webhook_deliveries` ledger (Phase 9C). */
+export interface WebhookDeliveryRecord {
+  id: string;
+  /** Event name (`listing.created`, `ping`, …). */
+  event: string;
+  /** 1 = first dispatch; retries increment. */
+  attempt: number;
+  ok: boolean;
+  /** HTTP status of the subscriber response (null on timeout/network). */
+  statusCode: number | null;
+  latencyMs: number | null;
+  /** Signed request payload (may be a truncation marker for huge bodies). */
+  requestPayload: Record<string, unknown> | null;
+  /** Subscriber response body (truncated to 2 KB server-side). */
+  responseBody: string | null;
+  /** Timeout / network / HTTP failure text (null on success). */
+  errorText: string | null;
+  createdAt: string;
+}
+
+/** Success-rate summary for one webhook's delivery ledger. */
+export interface WebhookDeliverySummary {
+  totalDeliveries: number;
+  successful: number;
+  failed: number;
+  /** `successful / totalDeliveries` (1 when no deliveries yet). */
+  successRate: number;
+  lastAttemptAt: string | null;
+}
+
+/** Result of `admin.webhookDeliveries` (summary rides on the envelope meta). */
+export interface WebhookDeliveriesResult {
+  items: WebhookDeliveryRecord[];
+  summary?: WebhookDeliverySummary;
+  total?: number;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface WebhookDeliveriesParams {
+  /** 1-based page (default 1). */
+  page?: number;
+  /** Page size 1-50 (default 10). */
+  pageSize?: number;
+}
+
+/** Result of `admin.retryWebhookDelivery` — the NEW ledger row. */
+export interface WebhookDeliveryRetryResult {
+  ok: boolean;
+  statusCode: number | null;
+  delivery: WebhookDeliveryRecord;
+}
+
 /** Governance settings singleton (`platform_settings` row). */
 export interface PlatformSettingsRecord {
   id: string;

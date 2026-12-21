@@ -389,6 +389,32 @@ export const adminAuditLogsQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
 
+/** Admin: query for `GET /api/v1/admin/webhooks/{id}/deliveries`. */
+export const adminWebhookDeliveriesQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).default(10),
+});
+
+/** Admin: body for `POST /api/v1/admin/moderation/{id}/assign`. */
+export const assignModerationBodySchema = z.object({
+  assigneeId: z.string().min(1).nullable(),
+});
+
+/** Admin: query for `GET /api/v1/admin/listings/similar`. */
+export const similarListingsQuerySchema = z.object({
+  id: z.string().trim().min(4).max(40),
+});
+
+/** Admin: query for `GET /api/v1/admin/categories/{id}/impact`. */
+export const categoryImpactQuerySchema = z.object({
+  key: z
+    .string()
+    .trim()
+    .min(1)
+    .max(80)
+    .regex(/^[a-z0-9_]+$/, "Use the snake_case attribute key"),
+});
+
 export type SearchListingsQuery = z.infer<typeof searchListingsQuerySchema>;
 export type CreateListingBody = z.infer<typeof createListingBodySchema>;
 export type UpdateListingBody = z.infer<typeof updateListingBodySchema>;

@@ -253,6 +253,69 @@ describe("@opentrove/client SDK", () => {
     expect(url.searchParams.get("format")).toBe("csv");
   });
 
+  it("reads the webhook delivery ledger with the summary from envelope meta", async () => {
+    const summary = {
+      totalDeliveries: 8,
+      successful: 5,
+      failed: 3,
+      successRate: 0.625,
+      lastAttemptAt: "2026-12-21T12:00:00.000Z",
+    };
+    const delivery = {
+      id: "d_1",
+      event: "boost.paid",
+      attempt: 2,
+      ok: true,
+      statusCode: 200,
+      latencyMs: 121,
+      requestPayload: { event: "boost.paid" },
+      responseBody: '{"received":true}',
+      errorText: null,
+      createdAt: "2026-12-20T09:00:00.000Z",
+    };
+    const fetchMock = fetchOk({ data: [delivery], meta: { deliveriesSummary: summary, total: 8 } });
+    const client = createOpenTroveClient({ baseUrl: BASE_URL, fetch: fetchMock });
+
+    const result = await client.admin.webhookDeliveries("wh_1", { page: 2, pageSize: 10 });
+    expect(result.items).toEqual([delivery]);
+    expect(result.summary).toEqual(summary);
+    expect(result.total).toBe(8);
+
+    const url = new URL(String(fetchMock.mock.calls[0]?.[0]));
+    expect(url.pathname).toBe("/api/v1/admin/webhooks/wh_1/deliveries");
+    expect(url.searchParams.get("page")).toBe("2");
+    expect(url.searchParams.get("pageSize")).toBe("10");
+  });
+
+  it("posts delivery retries to the nested retry path", async () => {
+    const retryResult = {
+      ok: true,
+      statusCode: 200,
+      delivery: {
+        id: "d_new",
+        event: "boost.paid",
+        attempt: 3,
+        ok: true,
+        statusCode: 200,
+        latencyMs: 88,
+        requestPayload: null,
+        responseBody: null,
+        errorText: null,
+        createdAt: "2026-12-21T13:00:00.000Z",
+      },
+    };
+    const fetchMock = fetchOk({ data: retryResult });
+    const client = createOpenTroveClient({ baseUrl: BASE_URL, fetch: fetchMock });
+
+    const result = await client.admin.retryWebhookDelivery("wh_1", "d_1");
+    expect(result.ok).toBe(true);
+    expect(result.delivery.attempt).toBe(3);
+
+    const [input, init] = fetchMock.mock.calls[0] ?? [];
+    expect(String(input)).toBe(`${BASE_URL}/api/v1/admin/webhooks/wh_1/deliveries/d_1/retry`);
+    expect(init?.method).toBe("POST");
+  });
+
   it("forwards plugin calls to /api/v1/plugins/{pluginId}{path}", async () => {
     const fetchMock = fetchOk({ data: { packages: [] } });
     const client = createOpenTroveClient({ baseUrl: BASE_URL, fetch: fetchMock });

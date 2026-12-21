@@ -81,6 +81,10 @@ import type {
   UpdateListingResult,
   UpdateMeInput,
   UpdatePreferencesInput,
+  WebhookDeliveriesParams,
+  WebhookDeliveriesResult,
+  WebhookDeliveryRecord,
+  WebhookDeliveryRetryResult,
   WebhookInput,
   WebhookPingResult,
   WebhookRecord,
@@ -545,6 +549,12 @@ export interface AdminNamespace {
   /** Sends a test delivery to a webhook (`POST /api/v1/admin/webhooks/{id}/ping`). */
   pingWebhook(id: string): Promise<WebhookPingResult>;
 
+  /** Lists one webhook's delivery ledger with its success-rate summary (`GET /api/v1/admin/webhooks/{id}/deliveries`). */
+  webhookDeliveries(id: string, params?: WebhookDeliveriesParams): Promise<WebhookDeliveriesResult>;
+
+  /** Re-signs and re-sends a stored delivery, creating a new ledger attempt (`POST /api/v1/admin/webhooks/{id}/deliveries/{deliveryId}/retry`). */
+  retryWebhookDelivery(id: string, deliveryId: string): Promise<WebhookDeliveryRetryResult>;
+
   /** Reads the governance settings singleton (`GET /api/v1/admin/settings`). */
   settings(): Promise<PlatformSettingsRecord>;
 
@@ -800,6 +810,39 @@ export function createAdminNamespace(transport: Transport): AdminNamespace {
       const { data } = await transport.request<WebhookPingResult>(
         "POST",
         `/admin/webhooks/${segment(id)}/ping`,
+      );
+      return data;
+    },
+
+    async webhookDeliveries(
+      id: string,
+      params?: WebhookDeliveriesParams,
+    ): Promise<WebhookDeliveriesResult> {
+      const query: Record<string, QueryValue> = {};
+      if (params?.page !== undefined) query.page = params.page;
+      if (params?.pageSize !== undefined) query.pageSize = params.pageSize;
+      const { data, meta } = await transport.request<WebhookDeliveryRecord[]>(
+        "GET",
+        `/admin/webhooks/${segment(id)}/deliveries`,
+        { query },
+      );
+      const summary = meta?.deliveriesSummary as WebhookDeliveriesResult["summary"] | undefined;
+      return {
+        items: data,
+        ...(summary ? { summary } : {}),
+        total: meta?.total,
+        page: meta?.page,
+        pageSize: meta?.pageSize,
+      };
+    },
+
+    async retryWebhookDelivery(
+      id: string,
+      deliveryId: string,
+    ): Promise<WebhookDeliveryRetryResult> {
+      const { data } = await transport.request<WebhookDeliveryRetryResult>(
+        "POST",
+        `/admin/webhooks/${segment(id)}/deliveries/${segment(deliveryId)}/retry`,
       );
       return data;
     },
