@@ -759,15 +759,74 @@ const LISTING_SEED = [
   },
 ] as const;
 
-/** Deterministic gallery images per listing. */
+/**
+ * Real gallery photography per listing (Phase 9A). Each URL is a verified,
+ * hotlinkable image on the image-search CDN — the storefront and the
+ * landing `HeroPreview` render actual product photos instead of the demo
+ * CDN placeholders used before v2. Two images per listing, position 1 = 01.
+ */
+const SEED_LISTING_IMAGES: Record<string, readonly [string, string]> = {
+  "AD-4821": [
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/65104fc1b645.jpg",
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/b20537ab9971.jpg",
+  ],
+  "AD-4816": [
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/72d17629edd3.jpg",
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/516af6f01a0a.jpg",
+  ],
+  "AD-4808": [
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/8bc0838191bf.jpg",
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/eafbcecdc7ea.jpg",
+  ],
+  "AD-4803": [
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/c6377f5357d0.jpg",
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/e9903acbe1a1.jpg",
+  ],
+  "AD-4798": [
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/6f856e61e0e7.jpg",
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/55a98b6e3e53.jpg",
+  ],
+  "AD-4795": [
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/c74d83ac9e45.jpg",
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/ec68e1f33770.jpg",
+  ],
+  "AD-4791": [
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/025053732688.jpg",
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/389548f61a7c.jpg",
+  ],
+  "AD-4788": [
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/29709297b636.jpg",
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/f05cbda960ce.jpg",
+  ],
+  "AD-4785": [
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/7f614ecd81bc.jpg",
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/090781718c3d.jpg",
+  ],
+  "AD-4782": [
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/e4f726064b47.jpeg",
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/13882826e00f.jpg",
+  ],
+  "AD-4780": [
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/4b51aef6cb47.jpg",
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/2e56fa516298.jpg",
+  ],
+  "AD-4777": [
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/1199fb1f2110.jpg",
+    "https://z-cdn.chatglm.cn/image-search-mcp/images-ppt/e98f84fd68dc.jpg",
+  ],
+};
+
+/** Deterministic gallery images per listing (real photography, 2 per ad). */
 const IMAGE_SEED = LISTING_SEED.flatMap((listing) =>
-  [1, 2].map((n) => ({
-    id: seedUuid(`image:${listing.publicId}:${n}`),
+  (SEED_LISTING_IMAGES[listing.publicId] ?? [null, null]).map((url, index) => ({
+    id: seedUuid(`image:${listing.publicId}:${index + 1}`),
     listingId: listing.id,
-    url: `https://cdn.opentrove.dev/listings/${listing.publicId.toLowerCase()}/${String(n).padStart(2, "0")}.jpg`,
-    storageKey: `listings/${listing.publicId.toLowerCase()}/${String(n).padStart(2, "0")}.jpg`,
-    position: n - 1,
-    altText: `${listing.title} — photo ${n}`,
+    url:
+      url ??
+      `https://cdn.opentrove.dev/listings/${listing.publicId.toLowerCase()}/${String(index + 1).padStart(2, "0")}.jpg`,
+    storageKey: `listings/${listing.publicId.toLowerCase()}/${String(index + 1).padStart(2, "0")}.jpg`,
+    position: index,
+    altText: `${listing.title} — photo ${index + 1}`,
   })),
 );
 
@@ -1075,7 +1134,20 @@ export async function seedOpenTrove(db: OpenTroveDatabase): Promise<SeedResult> 
     updatedAt: now,
   }));
   await db.insert(listings).values(listingsWithDefaults).onConflictDoNothing();
-  await db.insert(listingImages).values(IMAGE_SEED).onConflictDoNothing();
+  // Upsert (not just insert) so existing deployments heal their gallery URLs:
+  // Phase 9A replaced the demo-CDN placeholders with real photography, and
+  // re-seeding must refresh the URLs on databases seeded before 9A.
+  await db
+    .insert(listingImages)
+    .values(IMAGE_SEED)
+    .onConflictDoUpdate({
+      target: listingImages.id,
+      set: {
+        url: sql`excluded.url`,
+        altText: sql`excluded.alt_text`,
+        position: sql`excluded.position`,
+      },
+    });
   await db
     .insert(conversations)
     .values([...CONVERSATION_SEED])
