@@ -650,7 +650,22 @@ export interface AdminOverview {
   /** Risk score histogram over all listings (5 fixed buckets, ascending). */
   riskDistribution: Array<{ bucket: string; count: number }>;
   /** Moderation SLA: queue depth plus item ages in hours. */
-  moderationSla: { depth: number; avgAgeHours: number; oldestAgeHours: number };
+  moderationSla: {
+    /** Depth of the pending + flagged queue. */
+    depth: number;
+    /** Mean wait in hours (from `status_changed_at`). */
+    avgAgeHours: number;
+    /** Oldest queue item in hours. */
+    oldestAgeHours: number;
+    /** Items waiting longer than 24h (rose SLA band). */
+    pendingOver24h: number;
+    /** Wait-time histogram: <1h, 1-4h, 4-12h, 12-24h, >24h. */
+    waitBands: number[];
+    /** Median decision seconds over the trailing 14 days (null = no decisions yet). */
+    medianDecisionSeconds: number | null;
+    /** Decisions observed for the median window. */
+    decisionCount: number;
+  };
 }
 
 /** Moderation actions (`moderationDecisionBodySchema`, superset of core's). */

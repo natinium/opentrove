@@ -139,6 +139,19 @@
   --sidebar-accent-foreground: #c7d2fe;
   --sidebar-border: rgba(255, 255, 255, 0.12);
   --sidebar-ring: #7548d2;
+  /* TanStack Charts token contract must re-resolve per theme: var() in a
+     custom property substitutes at the declaring element (:root), so the
+     dark block re-maps the palette or dark charts would paint light colors. */
+  --ts-chart-1: var(--chart-1);
+  --ts-chart-2: var(--chart-2);
+  --ts-chart-3: var(--chart-3);
+  --ts-chart-4: var(--chart-4);
+  --ts-chart-5: var(--chart-5);
+  --ts-chart-6: var(--chart-6);
+  --ts-chart-grid: var(--border);
+  --ts-chart-tick: var(--muted-foreground);
+  --ts-chart-tooltip-bg: var(--popover);
+  --ts-chart-tooltip-fg: var(--popover-foreground);
 }
 
 @layer base {

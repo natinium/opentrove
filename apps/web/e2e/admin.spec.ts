@@ -1,6 +1,6 @@
 /**
  * Admin control-plane journeys: the 403 RBAC gate for regular users, the
- * Bento overview with Chart.js canvases, the moderation queue with the
+ * Bento overview with TanStack Charts SVG, the moderation queue with the
  * seeded flagged listing, and the storefront announcement publisher.
  */
 import { expect, test } from "@playwright/test";
@@ -18,7 +18,7 @@ test.describe("Admin control plane", () => {
     await expect(page.getByRole("link", { name: /back to/i })).toBeVisible();
   });
 
-  test("admin sign-in opens the Bento overview with Chart.js canvases and a clean console", async ({
+  test("admin sign-in opens the Bento overview with TanStack Charts SVG and a clean console", async ({
     page,
   }) => {
     const getErrors = collectPageErrors(page);
@@ -26,9 +26,11 @@ test.describe("Admin control plane", () => {
     await page.goto("/admin");
 
     await expect(page.getByText("Storefront Notice Banner", { exact: true })).toBeVisible();
-    const canvases = page.locator("canvas");
-    await expect(canvases.first()).toBeVisible();
-    expect(await canvases.count()).toBeGreaterThanOrEqual(2);
+    // Phase 9C replaced the Chart.js <canvas> surface with TanStack Charts SVG.
+    const charts = page.locator("svg.ts-chart");
+    await expect(charts.first()).toBeVisible();
+    expect(await charts.count()).toBeGreaterThanOrEqual(2);
+    await expect(page.locator("canvas")).toHaveCount(0);
     expect(getErrors()).toEqual([]);
   });
 

@@ -3,7 +3,7 @@
 import type { AdminTransactionRecord } from "@opentrove/client";
 import { Sparkles, Star, Store } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+
 /**
  * `/admin/transactions` — Promotions & Billing Ledger: the three boost
  * tier summary cards plus the full paid/pending ledger table (TX-ID,
@@ -13,9 +13,10 @@ import { useState } from "react";
 import type { AdminTableColumnDef } from "@/components/admin/admin-data-table";
 import { AdminDataTable } from "@/components/admin/admin-data-table";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import { OpsChart } from "@/components/admin/ops-chart";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useAdminTransactions } from "@/hooks/api/admin";
+import { useAdminOverview, useAdminTransactions } from "@/hooks/api/admin";
 import { useCurrencyRates } from "@/hooks/api/catalog";
 import { usePreferences } from "@/hooks/use-preferences";
 import { formatPrice, timeAgo } from "@/lib/format";
@@ -48,6 +49,11 @@ export function TransactionsView() {
   const rates = ratesData?.rates;
   const [tableState, patch] = useAdminTableState(transactionsTableParsers);
   const { tier, status, page } = tableState;
+
+  // Daily boost-revenue sparkline (shared overview velocity series).
+  const { data: overview } = useAdminOverview();
+  const sparkWindow = overview?.velocity.slice(-7) ?? [];
+  const sparkRevenue = sparkWindow.map((day) => day.revenueCents / 100);
 
   const { data, isPending } = useAdminTransactions({
     tier: tier ?? undefined,
@@ -149,7 +155,7 @@ export function TransactionsView() {
         description="Boost revenue across the three placement tiers, with the full transaction ledger behind them."
       />
 
-      <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-3 xl:grid-cols-4">
         {tierStats.map((stat) => (
           <Card key={stat.key}>
             <CardHeader className="pb-2">
@@ -168,6 +174,30 @@ export function TransactionsView() {
             </CardContent>
           </Card>
         ))}
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription className="flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
+              <Sparkles aria-hidden="true" className="size-3.5" />
+              Daily Boost Revenue (7d)
+            </CardDescription>
+            <CardTitle className="font-display text-2xl font-bold tabular-nums">
+              {formatPrice(
+                Math.round(sparkRevenue.reduce((sum, value) => sum + value, 0) * 100),
+                currency,
+                rates,
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <OpsChart
+              kind="sparkline"
+              ariaLabel="Daily boost revenue, trailing seven days"
+              height={36}
+              labels={sparkWindow.map((day) => day.date.slice(5))}
+              series={[{ label: "Boost revenue", data: sparkRevenue, color: 3 }]}
+            />
+          </CardContent>
+        </Card>
       </div>
 
       <AdminDataTable

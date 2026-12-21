@@ -15,7 +15,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
-import { ChartCanvas } from "@/components/admin/chart-canvas";
+import { OpsChart } from "@/components/admin/ops-chart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -107,6 +107,8 @@ export function BentoOverview() {
       ? velocity.map((day) => day.revenueCents / 100)
       : velocity.map((day) => day.listings);
   const doughnut = overview?.statusBreakdown ?? [];
+  const sparkWindow = overview?.velocity.slice(-7) ?? [];
+  const sparkLabels = sparkWindow.map((day) => day.date.slice(5));
 
   return (
     <div>
@@ -144,6 +146,15 @@ export function BentoOverview() {
                 Avg age {overview?.moderationSla.avgAgeHours ?? 0}h · oldest{" "}
                 {overview?.moderationSla.oldestAgeHours ?? 0}h
               </p>
+              <OpsChart
+                kind="sparkline"
+                ariaLabel="Daily new listing inflow, trailing seven days"
+                height={36}
+                labels={sparkLabels}
+                series={[
+                  { label: "New listings", data: sparkWindow.map((day) => day.listings), color: 1 },
+                ]}
+              />
             </>
           )}
         </KpiCard>
@@ -160,6 +171,19 @@ export function BentoOverview() {
                 7d {formatPrice(overview?.boostRevenue["7d"] ?? 0, currency, rates)} · 90d{" "}
                 {formatPrice(overview?.boostRevenue["90d"] ?? 0, currency, rates)}
               </p>
+              <OpsChart
+                kind="sparkline"
+                ariaLabel="Daily boost revenue trend, trailing seven days"
+                height={36}
+                labels={sparkLabels}
+                series={[
+                  {
+                    label: "Boost revenue",
+                    data: sparkWindow.map((day) => day.revenueCents / 100),
+                    color: 3,
+                  },
+                ]}
+              />
             </>
           )}
         </KpiCard>
@@ -223,17 +247,23 @@ export function BentoOverview() {
             {isPending ? (
               <Skeleton className="h-[260px] w-full" />
             ) : isError ? null : (
-              <ChartCanvas
+              <OpsChart
                 kind="area"
                 ariaLabel={`Marketplace ${metric} over the last ${horizon} days`}
+                height={260}
                 labels={velocity.map((day) => day.date.slice(5))}
-                datasets={[
+                series={[
                   {
                     label: metric === "revenue" ? `Revenue (${currency})` : "New listings",
                     data: velocityData,
-                    color: metric === "revenue" ? "#4F46E5" : "#10B981",
+                    color: metric === "revenue" ? 1 : 3,
                   },
                 ]}
+                formatValue={(value) =>
+                  metric === "revenue"
+                    ? formatPrice(Math.round(value * 100), currency, rates)
+                    : String(Math.round(value))
+                }
               />
             )}
           </CardContent>
@@ -248,17 +278,19 @@ export function BentoOverview() {
             {isPending ? (
               <Skeleton className="h-[260px] w-full" />
             ) : (
-              <ChartCanvas
+              <OpsChart
                 kind="doughnut"
                 ariaLabel="Listing status distribution"
+                height={260}
                 labels={doughnut.map((row) => row.status)}
-                datasets={[
+                series={[
                   {
                     label: "Listings",
                     data: doughnut.map((row) => row.count),
-                    colors: doughnut.map((row) => STATUS_COLORS[row.status] ?? "#94A3B8"),
+                    color: 1,
                   },
                 ]}
+                sliceColors={doughnut.map((row) => STATUS_COLORS[row.status] ?? "#94A3B8")}
               />
             )}
           </CardContent>
@@ -276,21 +308,22 @@ export function BentoOverview() {
             {isPending ? (
               <Skeleton className="h-[240px] w-full" />
             ) : (
-              <ChartCanvas
+              <OpsChart
                 kind="bar"
                 ariaLabel="Daily inquiry messages and new listings"
                 height={240}
                 labels={velocity.map((day) => day.date.slice(5))}
-                datasets={[
+                series={[
                   {
                     label: "Inquiries",
                     data: velocity.map((day) => day.inquiries),
-                    color: "#261598",
+                    color: 2,
                   },
                   {
                     label: "New listings",
                     data: velocity.map((day) => day.listings),
-                    color: "#7548D2",
+                    color: 4,
+                    dashed: true,
                   },
                 ]}
               />

@@ -10,6 +10,7 @@
  * sets; the bounded 90-day spine merge below stitches the grouped series.
  */
 import {
+  auditLogs,
   categories,
   getDb,
   listings,
@@ -163,15 +164,49 @@ export const GET = apiRoute({ auth: "admin" }, async () => {
     count: riskCounts[index] ?? 0,
   }));
 
-  // --- Moderation SLA: queue depth plus pending/flagged ages in hours.
+  // --- Moderation SLA: queue depth plus pending/flagged ages in hours,
+  // measured from `status_changed_at` (the SLA clock), not `created_at`.
   const [slaRow] = await db
     .select({
       depth: sql<number>`count(*)::int`,
-      avgAgeHours: sql<string>`coalesce(avg(extract(epoch from (now() - ${listings.createdAt})) / 3600), 0)`,
-      oldestAgeHours: sql<string>`coalesce(max(extract(epoch from (now() - ${listings.createdAt})) / 3600), 0)`,
+      avgAgeHours: sql<string>`coalesce(avg(extract(epoch from (now() - ${listings.statusChangedAt})) / 3600), 0)`,
+      oldestAgeHours: sql<string>`coalesce(max(extract(epoch from (now() - ${listings.statusChangedAt})) / 3600), 0)`,
+      over24h: sql<number>`(count(*) filter (where ${listings.statusChangedAt} < now() - interval '24 hours'))::int`,
+      band0: sql<number>`(count(*) filter (where ${listings.statusChangedAt} >= now() - interval '1 hour'))::int`,
+      band1: sql<number>`(count(*) filter (where ${listings.statusChangedAt} < now() - interval '1 hour' and ${listings.statusChangedAt} >= now() - interval '4 hours'))::int`,
+      band2: sql<number>`(count(*) filter (where ${listings.statusChangedAt} < now() - interval '4 hours' and ${listings.statusChangedAt} >= now() - interval '12 hours'))::int`,
+      band3: sql<number>`(count(*) filter (where ${listings.statusChangedAt} < now() - interval '12 hours' and ${listings.statusChangedAt} >= now() - interval '24 hours'))::int`,
+      band4: sql<number>`(count(*) filter (where ${listings.statusChangedAt} < now() - interval '24 hours'))::int`,
     })
     .from(listings)
     .where(inArray(listings.status, ["pending", "flagged"]));
+
+  // --- Measured decision speed: median time from a listing entering the
+  // queue (`status_changed_at`) until a moderation decision audit row
+  // lands (approve/reject/flag/pause over that listing). Queue Clear
+  // reporting falls out naturally when no decisions exist yet.
+  const [medianRow] = await db
+    .select({
+      medianSeconds: sql<
+        string | null
+      >`percentile_cont(0.5) within group (order by extract(epoch from (${auditLogs.createdAt} - ${listings.statusChangedAt})))`,
+      decisions: sql<number>`count(*)::int`,
+    })
+    .from(auditLogs)
+    .innerJoin(
+      listings,
+      and(
+        eq(auditLogs.targetType, "listing"),
+        eq(auditLogs.targetId, listings.publicId),
+        inArray(auditLogs.action, [
+          "listing.approve",
+          "listing.reject",
+          "listing.flag",
+          "listing.pause",
+        ]),
+      ),
+    )
+    .where(gte(auditLogs.createdAt, sql`now() - interval '14 days'`));
 
   const totalUsers = kycRow?.total ?? 0;
   return ok(
@@ -192,6 +227,22 @@ export const GET = apiRoute({ auth: "admin" }, async () => {
         depth: slaRow?.depth ?? 0,
         avgAgeHours: Math.round(Number(slaRow?.avgAgeHours ?? 0) * 10) / 10,
         oldestAgeHours: Math.round(Number(slaRow?.oldestAgeHours ?? 0) * 10) / 10,
+        /** Items waiting longer than 24h (rose SLA band). */
+        pendingOver24h: slaRow?.over24h ?? 0,
+        /** Wait-time histogram: <1h, 1-4h, 4-12h, 12-24h, >24h. */
+        waitBands: [
+          slaRow?.band0 ?? 0,
+          slaRow?.band1 ?? 0,
+          slaRow?.band2 ?? 0,
+          slaRow?.band3 ?? 0,
+          slaRow?.band4 ?? 0,
+        ],
+        /** Median moderation decision seconds over the trailing 14 days. */
+        medianDecisionSeconds:
+          medianRow?.medianSeconds !== null && medianRow?.medianSeconds !== undefined
+            ? Math.max(0, Math.round(Number(medianRow.medianSeconds)))
+            : null,
+        decisionCount: medianRow?.decisions ?? 0,
       },
       cityLiquidity: cityLiquidity.map((row) => ({
         ...row,

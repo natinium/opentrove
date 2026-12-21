@@ -1,12 +1,15 @@
 "use client";
 
 /**
- * `/admin/analytics` — Live Analytics: regional city liquidity progress
- * bars with per-location GMV, category share bars with counts and GMV,
- * and the moderation SLA + risk score distribution.
+ * `/admin/analytics` — Live Analytics (Phase 9C): regional city liquidity
+ * progress bars with per-location GMV, category share bars, the moderation
+ * SLA trio plus a **queue wait-time chart**, and the risk score histogram
+ * — now TanStack Charts SVG with `onSelect` drilldowns: clicking a risk
+ * bucket navigates to `/admin/moderation?minRisk=…&maxRisk=…` via nuqs.
  */
+import { useRouter } from "next/navigation";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
-import { ChartCanvas } from "@/components/admin/chart-canvas";
+import { OpsChart } from "@/components/admin/ops-chart";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAdminOverview } from "@/hooks/api/admin";
@@ -14,24 +17,33 @@ import { useCurrencyRates } from "@/hooks/api/catalog";
 import { usePreferences } from "@/hooks/use-preferences";
 import { formatPrice } from "@/lib/format";
 
-const RISK_COLORS = ["#10B981", "#4F46E5", "#F59E0B", "#F43F5E", "#261598"];
-
 export function AnalyticsView() {
   const { data: overview, isPending } = useAdminOverview();
   const { currency } = usePreferences();
   const { data: ratesData } = useCurrencyRates();
   const rates = ratesData?.rates;
+  const router = useRouter();
 
   const cities = overview?.cityLiquidity ?? [];
   const categories = overview?.categoryShares ?? [];
   const maxCityCount = Math.max(1, ...cities.map((city) => city.count));
   const maxCategoryCount = Math.max(1, ...categories.map((category) => category.count));
 
+  // Risk buckets: fixed 5-band histogram; drill straight into the queue.
+  const riskRows = overview?.riskDistribution ?? [];
+  const riskBounds = [
+    [0, 19],
+    [20, 39],
+    [40, 59],
+    [60, 79],
+    [80, 100],
+  ] as const;
+
   return (
     <div>
       <AdminPageHeader
         title="Live Analytics"
-        description="Regional liquidity, category performance, moderation SLA, and the risk score distribution — recomputed in SQL on every load."
+        description="Regional liquidity, category performance, moderation SLA with queue wait times, and the risk score distribution — recomputed in SQL on every load. Click a risk bucket to open that slice of the moderation queue."
       />
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -137,28 +149,65 @@ export function AnalyticsView() {
           </CardContent>
         </Card>
 
-        {/* Risk distribution */}
+        {/* Queue wait-time bands (SLA aging) */}
         <Card>
           <CardHeader>
+            <CardTitle>Queue Wait Times</CardTitle>
+            <CardDescription>How long pending and flagged items have been waiting</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {isPending ? (
+              <Skeleton className="h-[200px] w-full" />
+            ) : (
+              <OpsChart
+                kind="bar"
+                ariaLabel="Moderation queue items by wait time band"
+                height={200}
+                labels={["<1h", "1-4h", "4-12h", "12-24h", ">24h"]}
+                series={[
+                  {
+                    label: "Waiting items",
+                    data: overview?.moderationSla.waitBands ?? [0, 0, 0, 0, 0],
+                    color: 2,
+                  },
+                ]}
+                formatValue={(value) => String(Math.round(value))}
+              />
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Risk distribution with drilldown */}
+        <Card className="lg:col-span-2">
+          <CardHeader>
             <CardTitle>Risk Score Distribution</CardTitle>
-            <CardDescription>Trust-engine scores across all listings</CardDescription>
+            <CardDescription>
+              Trust-engine scores across all listings — click a bucket to triage that band in the
+              moderation queue
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {isPending ? (
               <Skeleton className="h-[240px] w-full" />
             ) : (
-              <ChartCanvas
+              <OpsChart
                 kind="bar"
-                ariaLabel="Risk score distribution histogram"
+                ariaLabel="Risk score distribution histogram with drilldown"
                 height={240}
-                labels={(overview?.riskDistribution ?? []).map((row) => row.bucket)}
-                datasets={[
+                labels={riskRows.map((row) => row.bucket)}
+                series={[
                   {
                     label: "Listings",
-                    data: (overview?.riskDistribution ?? []).map((row) => row.count),
-                    colors: RISK_COLORS,
+                    data: riskRows.map((row) => row.count),
+                    color: 1,
                   },
                 ]}
+                onSelect={(index) => {
+                  const bounds = riskBounds[index];
+                  if (!bounds) return;
+                  router.push(`/admin/moderation?minRisk=${bounds[0]}&maxRisk=${bounds[1]}`);
+                }}
+                fallbackLabel="Risk score distribution"
               />
             )}
           </CardContent>
