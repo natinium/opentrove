@@ -18,7 +18,9 @@ describe.skipIf(!hasDb)("GET /api/v1/admin/users/[id] — investigation payload"
   beforeAll(async () => {
     adminEmail = process.env.OT_TEST_ADMIN_EMAIL ?? "admin@opentrove.dev";
     userEmail = process.env.OT_TEST_USER_EMAIL ?? "elena.vance@opentrove.dev";
-    baseUrl = process.env.OT_TEST_BASE_URL ?? "http://127.0.0.1:3000";
+    // `localhost` (not 127.0.0.1) matches BETTER_AUTH_URL so Better Auth's
+    // CSRF origin check accepts the sign-in POST (Phase 5 contract).
+    baseUrl = process.env.OT_TEST_BASE_URL ?? "http://localhost:3000";
     // These journeys need the running app + demo seed (same contract as the
     // Phase 5 integration runner). Skip cleanly when no server is up.
     serverUp = await fetch(`${baseUrl}/api/v1/health`)
