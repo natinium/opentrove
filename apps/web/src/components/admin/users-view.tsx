@@ -2,16 +2,16 @@
 
 import type { KycStatus, UserProfileRecord } from "@opentrove/client";
 import { useMutation } from "@tanstack/react-query";
+import { BadgeCheck, Ban, KeyRound, RotateCcw, ShieldOff } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 /**
  * `/admin/users` — Users, KYC & RBAC Management: the searchable staff
  * directory with KYC verify/revoke, ban/restore (reason + optional
  * window), role changes, and session revocation. Self-demotion and
  * self-ban are blocked both here and server-side.
  */
-import type { ColumnDef } from "@tanstack/react-table";
-import { BadgeCheck, Ban, KeyRound, RotateCcw, ShieldOff } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
+import type { AdminTableColumnDef } from "@/components/admin/admin-data-table";
 import { AdminDataTable } from "@/components/admin/admin-data-table";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { Badge } from "@/components/ui/badge";
@@ -124,7 +124,7 @@ export function UsersView() {
       toast.error(error instanceof Error ? error.message : "Revoke failed"),
   });
 
-  const columns: ColumnDef<UserProfileRecord>[] = [
+  const columns: AdminTableColumnDef<UserProfileRecord>[] = [
     {
       accessorKey: "name",
       header: "Member",

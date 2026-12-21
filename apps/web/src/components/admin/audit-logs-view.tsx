@@ -1,13 +1,13 @@
 "use client";
 
 import type { AuditLogRecord } from "@opentrove/client";
+import { useState } from "react";
 /**
  * `/admin/audit-logs` — the append-only System Audit Trail: filter by
  * stream (moderation, billing, trust, system, mcp) and search by actor,
  * target, or summary across every audited action.
  */
-import type { ColumnDef } from "@tanstack/react-table";
-import { useState } from "react";
+import type { AdminTableColumnDef } from "@/components/admin/admin-data-table";
 import { AdminDataTable } from "@/components/admin/admin-data-table";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { useAdminAuditLogs } from "@/hooks/api/admin";
@@ -28,7 +28,7 @@ export function AuditLogsView() {
 
   const { data, isPending } = useAdminAuditLogs({ stream, q: q || undefined, page, pageSize: 10 });
 
-  const columns: ColumnDef<AuditLogRecord>[] = [
+  const columns: AdminTableColumnDef<AuditLogRecord>[] = [
     {
       accessorKey: "publicId",
       header: "Event",

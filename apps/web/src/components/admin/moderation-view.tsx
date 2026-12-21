@@ -1,6 +1,11 @@
 "use client";
 
 import type { AdminListingSummary, ListingStatus } from "@opentrove/client";
+import { Ban, CheckCircle2, Eye, Flag, SearchX, ShieldAlert, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
 /**
  * `/admin/moderation` — the Moderation Queue. Server-paginated
  * `AdminDataTable` over every status (quick filter tabs: All / Pending /
@@ -8,12 +13,7 @@ import type { AdminListingSummary, ListingStatus } from "@opentrove/client";
  * first), multi-row bulk approve / reject / flag / delete through the
  * ACID batch endpoint, and the sticky side-by-side Risk Inspector.
  */
-import type { ColumnDef } from "@tanstack/react-table";
-import { Ban, CheckCircle2, Eye, Flag, SearchX, ShieldAlert, Trash2 } from "lucide-react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
-import { toast } from "sonner";
+import type { AdminTableColumnDef } from "@/components/admin/admin-data-table";
 import { AdminDataTable } from "@/components/admin/admin-data-table";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { REJECT_PRESETS, RiskInspector, riskBadgeClass } from "@/components/admin/risk-inspector";
@@ -114,7 +114,7 @@ export function ModerationView() {
     );
   };
 
-  const columns: ColumnDef<AdminListingSummary>[] = [
+  const columns: AdminTableColumnDef<AdminListingSummary>[] = [
     {
       accessorKey: "publicId",
       header: "Listing",

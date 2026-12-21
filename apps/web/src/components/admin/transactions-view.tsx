@@ -1,16 +1,16 @@
 "use client";
 
 import type { AdminTransactionRecord } from "@opentrove/client";
+import { Sparkles, Star, Store } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
 /**
  * `/admin/transactions` — Promotions & Billing Ledger: the three boost
  * tier summary cards plus the full paid/pending ledger table (TX-ID,
  * AD-ID, seller, package, amount in the active currency, timestamp,
  * status).
  */
-import type { ColumnDef } from "@tanstack/react-table";
-import { Sparkles, Star, Store } from "lucide-react";
-import Link from "next/link";
-import { useState } from "react";
+import type { AdminTableColumnDef } from "@/components/admin/admin-data-table";
 import { AdminDataTable } from "@/components/admin/admin-data-table";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { Badge } from "@/components/ui/badge";
@@ -71,7 +71,7 @@ export function TransactionsView() {
     };
   });
 
-  const columns: ColumnDef<AdminTransactionRecord>[] = [
+  const columns: AdminTableColumnDef<AdminTransactionRecord>[] = [
     {
       accessorKey: "publicId",
       header: "Transaction",

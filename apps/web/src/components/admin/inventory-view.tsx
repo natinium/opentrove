@@ -1,17 +1,17 @@
 "use client";
 
 import type { AdminListingSummary, ListingStatus } from "@opentrove/client";
+import { Download, Sparkles, Star, Trash2 } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
 /**
  * `/admin/listings` — All Inventory: the full server-paginated staff
  * table across every status (search, category/location/status facets,
  * sorting), inline spotlight toggles, bulk spotlight/delete, and the
  * inventory CSV export.
  */
-import type { ColumnDef } from "@tanstack/react-table";
-import { Download, Sparkles, Star, Trash2 } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
-import { toast } from "sonner";
+import type { AdminTableColumnDef } from "@/components/admin/admin-data-table";
 import { AdminDataTable } from "@/components/admin/admin-data-table";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { riskBadgeClass } from "@/components/admin/risk-inspector";
@@ -116,7 +116,7 @@ export function InventoryView() {
     );
   };
 
-  const columns: ColumnDef<AdminListingSummary>[] = [
+  const columns: AdminTableColumnDef<AdminListingSummary>[] = [
     {
       accessorKey: "publicId",
       header: "Listing",

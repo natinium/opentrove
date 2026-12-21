@@ -2,17 +2,17 @@
 
 import type { AdminReportRecord, ReportSeverity, ReportStatus } from "@opentrove/client";
 import { useMutation } from "@tanstack/react-query";
+import { Ban, ShieldCheck, XCircle } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { toast } from "sonner";
 /**
  * `/admin/reports` — Abuse & Safety Reports: the community report inbox
  * with severity badges, the reported listing (linked AD-ID), reporter
  * handle, and 1-click **Take Down Ad** (optionally suspending the seller)
  * or **Dismiss** — both stamping `resolvedBy`/`resolvedAt` and auditing.
  */
-import type { ColumnDef } from "@tanstack/react-table";
-import { Ban, ShieldCheck, XCircle } from "lucide-react";
-import Link from "next/link";
-import { useState } from "react";
-import { toast } from "sonner";
+import type { AdminTableColumnDef } from "@/components/admin/admin-data-table";
 import { AdminDataTable } from "@/components/admin/admin-data-table";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { Badge } from "@/components/ui/badge";
@@ -96,7 +96,7 @@ export function ReportsView() {
       toast.error(error instanceof Error ? error.message : "Action failed"),
   });
 
-  const columns: ColumnDef<AdminReportRecord>[] = [
+  const columns: AdminTableColumnDef<AdminReportRecord>[] = [
     {
       accessorKey: "publicId",
       header: "Report",
