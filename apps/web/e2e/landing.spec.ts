@@ -22,7 +22,7 @@ test.describe("Landing page", () => {
 
     // Agent-literate chips
     await expect(page.getByRole("link", { name: "llms.txt" }).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: /MCP Server/i })).toBeVisible();
+    await expect(page.getByRole("link", { name: /MCP Server/i }).first()).toBeVisible();
 
     // HeroPreview: real listing cards from the seed (>=3 rendered of 9)
     const preview = page.getByTestId("hero-preview");
@@ -83,7 +83,7 @@ test.describe("Landing page", () => {
     // Browser check: the redirect lands on the feed and renders the seed hit.
     await page.goto("/?q=Makbook");
     await expect(page).toHaveURL(/\/explore\?q=Makbook$/);
-    await expect(page.getByText("AD-4821").first()).toBeVisible();
+    await expect(page.getByText("MacBook Pro M4 Max").first()).toBeVisible();
   });
 
   test("bare / and marketing params stay on the landing page", async ({ page }) => {
@@ -123,7 +123,9 @@ test.describe("Landing page", () => {
   });
 
   test("unknown routes render the branded not-found boundary", async ({ page }) => {
-    const getErrors = collectPageErrors(page);
+    // Navigating to an unknown route always logs the browser's own 404
+    // resource error — allowlist it and assert nothing else breaks.
+    const getErrors = collectPageErrors(page, [/status of 404/]);
     await page.goto("/non-existent-route-99");
     await expect(page.getByText(/drifted out of orbit/i)).toBeVisible();
     await expect(page.getByRole("link", { name: /Explore the marketplace/i })).toBeVisible();

@@ -60,7 +60,7 @@ export function LandingNav() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5">
-          <Button variant="ghost" size="icon" asChild>
+          <Button variant="ghost" size="icon" asChild className="hidden sm:inline-flex">
             <a href={REPO_URL} target="_blank" rel="noreferrer" aria-label="GitHub repository">
               <GitFork aria-hidden="true" className="size-4" />
             </a>

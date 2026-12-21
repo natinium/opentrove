@@ -18,8 +18,10 @@ test.describe("Storefront & search", () => {
     // plugins publish; the seeded copy is restored by the admin journey).
     await expect(page.getByRole("button", { name: "Dismiss announcement" })).toBeVisible();
 
-    // Seeded listing grid shows the prototype inventory.
-    await expect(page.getByText("AD-4821").first()).toBeVisible();
+    // Seeded listing grid shows the prototype inventory. Assert on the real
+    // listing title (the card shows imagery, not the public id — the old
+    // demo-CDN placeholder tiles are gone since real photography shipped).
+    await expect(page.getByText("MacBook Pro M4 Max").first()).toBeVisible();
 
     // Category rail includes the seeded categories.
     await expect(page.getByRole("link", { name: "Electronics" }).first()).toBeVisible();
@@ -31,9 +33,9 @@ test.describe("Storefront & search", () => {
     await page.goto("/explore");
     await page.getByRole("link", { name: "Electronics" }).first().click();
     await expect(page).toHaveURL(/category=electronics/);
-    await expect(page.getByText("AD-4821").first()).toBeVisible();
+    await expect(page.getByText("MacBook Pro M4 Max").first()).toBeVisible();
     // A non-electronics prototype listing is filtered out (Porsche 911 is Vehicles).
-    await expect(page.getByText("AD-4808")).toHaveCount(0);
+    await expect(page.getByText("Porsche 911 Carrera")).toHaveCount(0);
   });
 
   test("typo search 'Makbook' recovers the MacBook Pro via pg_trgm fuzzy matching", async ({
