@@ -7,6 +7,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
+import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StorefrontShell } from "@/components/layout/storefront-shell";
 
@@ -45,9 +46,11 @@ describe("no floating switcher dock in production layouts", () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { container } = render(
       <QueryClientProvider client={queryClient}>
-        <StorefrontShell>
-          <p>Marketplace content</p>
-        </StorefrontShell>
+        <NuqsTestingAdapter searchParams="?">
+          <StorefrontShell>
+            <p>Marketplace content</p>
+          </StorefrontShell>
+        </NuqsTestingAdapter>
       </QueryClientProvider>,
     );
 

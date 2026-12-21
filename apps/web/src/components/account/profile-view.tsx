@@ -3,10 +3,11 @@
 import { BadgeCheck, LogOut, Package, Plus, Settings, Star } from "lucide-react";
 /**
  * Profile workspace: bento header (avatar, KYC, trust, quick actions) plus
- * the My Listings / Saved Items / Messages tabs (URL-synced `?tab=`).
+ * the My Listings / Saved Items / Messages tabs (URL-synced `?tab=` via
+ * strict nuqs state).
  */
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { MessagesTab } from "@/components/account/messages-tab";
 import { MyListingsTab } from "@/components/account/my-listings-tab";
@@ -18,13 +19,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMe } from "@/hooks/api/me";
 import { useSession } from "@/hooks/use-session";
 import { authClient } from "@/lib/auth-client";
+import { useProfileTab } from "@/lib/explore-url-state";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function ProfileView() {
-  const searchParams = useSearchParams();
   const router = useRouter();
-  const tab = searchParams.get("tab") ?? "listings";
+  const [tab, setTab] = useProfileTab();
   const { data: me } = useMe();
   const { user } = useSession();
   const profile = me ?? user;
@@ -98,7 +99,7 @@ export function ProfileView() {
         </div>
       </div>
 
-      <Tabs value={tab} onValueChange={(next) => router.push(`/profile?tab=${next}`)}>
+      <Tabs value={tab} onValueChange={(next) => setTab(next as "listings" | "saved" | "messages")}>
         <TabsList className="grid w-full grid-cols-3 sm:w-auto">
           <TabsTrigger value="listings">
             <Package aria-hidden="true" className="size-3.5" />

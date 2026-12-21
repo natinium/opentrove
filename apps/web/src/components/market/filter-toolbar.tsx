@@ -5,9 +5,9 @@ import { BadgeCheck, LayoutGrid, List, SlidersHorizontal, X } from "lucide-react
 /**
  * URL-synced filter toolbar: condition, price band, verified-sellers-only,
  * dynamic category attribute facets, sort, grid/list density, and a
- * "Clear filters" reset. All changes rewrite the `?` query string.
+ * "Clear filters" reset. All changes write strict nuqs URL state
+ * (`lib/explore-url-state.ts`) — replace history, clearOnDefault.
  */
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { filterableAttributes, urlWithPatch } from "@/lib/search-params";
+import { filterableAttributes } from "@/lib/search-params";
 
 const SORTS = [
   { value: "featured", label: "Featured First" },
@@ -30,32 +30,69 @@ const SORTS = [
 ];
 
 const CONDITIONS = [
-  { value: "new", label: "New" },
+  { value: "brand_new", label: "Brand New" },
   { value: "like_new", label: "Like New" },
   { value: "good", label: "Good" },
   { value: "fair", label: "Fair" },
   { value: "for_parts", label: "For Parts" },
 ];
 
+/** The nuqs-driven URL state produced by `useExploreFilters`. */
+interface FilterToolbarState {
+  filters: {
+    q: string | null;
+    category: string | null;
+    location: string | null;
+    condition: "brand_new" | "like_new" | "good" | "fair" | "for_parts" | null;
+    minPrice: number | null;
+    maxPrice: number | null;
+    verifiedOnly: boolean | null;
+    sort: (typeof SORTS)[number]["value"] | null;
+  };
+  attributes: {
+    eq: Record<string, string>;
+    min: Record<string, number>;
+    max: Record<string, number>;
+  };
+  setFilters: (patch: Record<string, string | number | boolean | null>) => void;
+  setAttr: (key: string, value: string | null) => void;
+  onReset: () => void;
+}
+
 export function FilterToolbar({
-  searchParams,
+  filters,
+  attributes,
+  setFilters,
+  setAttr,
+  onReset,
   categories,
   view,
   onViewChange,
 }: Readonly<{
-  searchParams: URLSearchParams;
+  filters: FilterToolbarState["filters"];
+  attributes: FilterToolbarState["attributes"];
+  setFilters: FilterToolbarState["setFilters"];
+  setAttr: FilterToolbarState["setAttr"];
+  onReset: () => void;
   categories: CategoryItem[];
   view: "grid" | "list";
   onViewChange: (view: "grid" | "list") => void;
 }>) {
-  const router = useRouter();
-  const go = (url: string) => router.push(url);
-  const activeCategorySlug = searchParams.get("category");
+  const activeCategorySlug = filters.category ?? undefined;
   const activeCategory = categories.find((category) => category.slug === activeCategorySlug);
   const facets = filterableAttributes(activeCategory);
-  const hasFilters = [...searchParams.keys()].some((key) => key !== "sort" && key !== "cursor");
-
-  const patch = (entry: Record<string, string | null>) => urlWithPatch(searchParams, entry);
+  const hasFilters =
+    filters.q !== null ||
+    filters.category !== null ||
+    filters.location !== null ||
+    filters.condition !== null ||
+    filters.minPrice !== null ||
+    filters.maxPrice !== null ||
+    filters.verifiedOnly === true ||
+    (filters.sort !== null && filters.sort !== "featured") ||
+    Object.keys(attributes.eq).length > 0 ||
+    Object.keys(attributes.min).length > 0 ||
+    Object.keys(attributes.max).length > 0;
 
   return (
     <section aria-label="Filters" className="mx-auto w-full max-w-6xl px-4 sm:px-6">
@@ -64,8 +101,8 @@ export function FilterToolbar({
           <SlidersHorizontal aria-hidden="true" className="size-4 text-muted-foreground" />
 
           <Select
-            value={searchParams.get("condition") ?? "any"}
-            onValueChange={(value) => go(patch({ condition: value === "any" ? null : value }))}
+            value={filters.condition ?? "any"}
+            onValueChange={(value) => setFilters({ condition: value === "any" ? null : value })}
           >
             <SelectTrigger size="sm" className="w-32" aria-label="Condition filter">
               <SelectValue placeholder="Condition" />
@@ -87,7 +124,10 @@ export function FilterToolbar({
               const data = new FormData(event.currentTarget);
               const min = String(data.get("min") ?? "");
               const max = String(data.get("max") ?? "");
-              go(patch({ minPrice: min || null, maxPrice: max || null }));
+              setFilters({
+                minPrice: min ? Number(min) : null,
+                maxPrice: max ? Number(max) : null,
+              });
             }}
           >
             <Input
@@ -95,9 +135,7 @@ export function FilterToolbar({
               type="number"
               min={0}
               placeholder="Min $"
-              defaultValue={
-                searchParams.get("minPrice") ? Number(searchParams.get("minPrice")) / 100 : ""
-              }
+              defaultValue={filters.minPrice !== null ? String(filters.minPrice) : ""}
               aria-label="Minimum price in dollars"
               className="h-8 w-20 text-xs"
             />
@@ -107,9 +145,7 @@ export function FilterToolbar({
               type="number"
               min={0}
               placeholder="Max $"
-              defaultValue={
-                searchParams.get("maxPrice") ? Number(searchParams.get("maxPrice")) / 100 : ""
-              }
+              defaultValue={filters.maxPrice !== null ? String(filters.maxPrice) : ""}
               aria-label="Maximum price in dollars"
               className="h-8 w-20 text-xs"
             />
@@ -121,8 +157,8 @@ export function FilterToolbar({
           <span className="flex cursor-pointer items-center gap-2 rounded-full border border-border/70 px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/40">
             <Switch
               size="sm"
-              checked={searchParams.get("verifiedOnly") === "true"}
-              onCheckedChange={(checked) => go(patch({ verifiedOnly: checked ? "true" : null }))}
+              checked={filters.verifiedOnly === true}
+              onCheckedChange={(checked) => setFilters({ verifiedOnly: checked ? true : null })}
             />
             <BadgeCheck aria-hidden="true" className="size-3.5 text-emerald-500" />
             Verified Sellers Only
@@ -130,8 +166,8 @@ export function FilterToolbar({
 
           <div className="ml-auto flex items-center gap-2">
             <Select
-              value={searchParams.get("sort") ?? "featured"}
-              onValueChange={(value) => go(patch({ sort: value }))}
+              value={filters.sort ?? "featured"}
+              onValueChange={(value) => setFilters({ sort: value === "featured" ? null : value })}
             >
               <SelectTrigger size="sm" className="w-44" aria-label="Sort order">
                 <SelectValue />
@@ -169,11 +205,15 @@ export function FilterToolbar({
             </div>
 
             {hasFilters ? (
-              <Button variant="ghost" size="sm" asChild className="text-muted-foreground">
-                <a href="/explore" aria-label="Clear all filters">
-                  <X aria-hidden="true" className="size-3.5" />
-                  Clear
-                </a>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground"
+                onClick={onReset}
+                aria-label="Clear all filters"
+              >
+                <X aria-hidden="true" className="size-3.5" />
+                Clear
               </Button>
             ) : null}
           </div>
@@ -190,10 +230,8 @@ export function FilterToolbar({
                 return (
                   <Select
                     key={facet.key}
-                    value={searchParams.get(`attr_${facet.key}`) ?? "any"}
-                    onValueChange={(value) =>
-                      go(patch({ [`attr_${facet.key}`]: value === "any" ? null : value }))
-                    }
+                    value={attributes.eq[facet.key] ?? "any"}
+                    onValueChange={(value) => setAttr(facet.key, value === "any" ? null : value)}
                   >
                     <SelectTrigger size="sm" className="h-8 w-40 text-xs" aria-label={facet.label}>
                       <SelectValue placeholder={facet.label} />
@@ -219,12 +257,8 @@ export function FilterToolbar({
                       const data = new FormData(event.currentTarget);
                       const min = String(data.get("min") ?? "");
                       const max = String(data.get("max") ?? "");
-                      go(
-                        patch({
-                          [`attr_${facet.key}_min`]: min || null,
-                          [`attr_${facet.key}_max`]: max || null,
-                        }),
-                      );
+                      setAttr(`${facet.key}_min`, min || null);
+                      setAttr(`${facet.key}_max`, max || null);
                     }}
                   >
                     <Label htmlFor={`facet-${facet.key}`} className="sr-only">
@@ -236,6 +270,11 @@ export function FilterToolbar({
                       type="number"
                       placeholder={`${facet.label} min`}
                       aria-label={`${facet.label} minimum`}
+                      defaultValue={
+                        attributes.min[facet.key] !== undefined
+                          ? String(attributes.min[facet.key])
+                          : ""
+                      }
                       className="h-8 w-28 text-xs"
                     />
                     <span className="text-xs text-muted-foreground">–</span>
@@ -244,6 +283,11 @@ export function FilterToolbar({
                       type="number"
                       placeholder="max"
                       aria-label={`${facet.label} maximum`}
+                      defaultValue={
+                        attributes.max[facet.key] !== undefined
+                          ? String(attributes.max[facet.key])
+                          : ""
+                      }
                       className="h-8 w-20 text-xs"
                     />
                     <Button type="submit" variant="secondary" size="sm" className="h-8">
@@ -260,10 +304,8 @@ export function FilterToolbar({
                   >
                     <Switch
                       size="sm"
-                      checked={searchParams.get(`attr_${facet.key}`) === "true"}
-                      onCheckedChange={(checked) =>
-                        go(patch({ [`attr_${facet.key}`]: checked ? "true" : null }))
-                      }
+                      checked={attributes.eq[facet.key] === "true"}
+                      onCheckedChange={(checked) => setAttr(facet.key, checked ? "true" : null)}
                     />
                     {facet.label}
                   </span>
@@ -276,14 +318,14 @@ export function FilterToolbar({
                     event.preventDefault();
                     const data = new FormData(event.currentTarget);
                     const value = String(data.get("value") ?? "");
-                    go(patch({ [`attr_${facet.key}`]: value || null }));
+                    setAttr(facet.key, value || null);
                   }}
                 >
                   <Input
                     name="value"
                     placeholder={facet.label}
                     aria-label={facet.label}
-                    defaultValue={searchParams.get(`attr_${facet.key}`) ?? ""}
+                    defaultValue={attributes.eq[facet.key] ?? ""}
                     className="h-8 w-36 text-xs"
                   />
                 </form>

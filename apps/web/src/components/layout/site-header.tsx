@@ -3,15 +3,15 @@
 import type { SupportedCurrency } from "@opentrove/client";
 import { Check, Globe, Plus, Search, Settings } from "lucide-react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useQueryStates } from "nuqs";
 /**
  * Sticky consumer header (h-16): logo, location selector, ⌘K search,
  * theme toggle, currency quick-pill, docs link, settings, sign-in / avatar
  * dropdown, and the Post Ad Nebula CTA.
  *
- * URL-synced leaf components (search input, location select) read
- * `useSearchParams()` and sit behind their own Suspense boundaries for
- * Next.js `cacheComponents`.
+ * URL-synced leaf components (search input, location select) ride strict
+ * `nuqs` state (`useExploreFilters`'s parser map) and sit behind their own
+ * Suspense boundaries for Next.js `cacheComponents`.
  */
 import { Suspense, useEffect, useRef } from "react";
 import { OpenTroveLogo } from "@/components/brand/opentrove-logo";
@@ -29,24 +29,28 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useLocations } from "@/hooks/api/catalog";
 import { usePreferences } from "@/hooks/use-preferences";
 import { useSession } from "@/hooks/use-session";
+import { exploreFilterParsers } from "@/lib/explore-url-state";
 import { CURRENCIES, DOCS_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-function LocationSelect() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const { data: locations } = useLocations();
-  const active = searchParams.get("location");
+/** Header writes navigate with full history entries (searches are journeys). */
+const HEADER_URL_OPTIONS = {
+  shallow: true,
+  clearOnDefault: true,
+  history: "push",
+  throttleMs: 50,
+} as const;
 
-  const navigate = (slug: string | null) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (slug) params.set("location", slug);
-    else params.delete("location");
-    router.push(params.size > 0 ? `/explore?${params.toString()}` : "/explore");
-  };
+function LocationSelect() {
+  const [{ location }, setLocation] = useQueryStates(
+    { location: exploreFilterParsers.location },
+    HEADER_URL_OPTIONS,
+  );
+  const { data: locations } = useLocations();
+  const active = location ?? undefined;
 
   const label = active
-    ? (locations?.find((location) => location.slug === active)?.name ?? active)
+    ? (locations?.find((entry) => entry.slug === active)?.name ?? active)
     : "All Locations";
 
   return (
@@ -62,18 +66,18 @@ function LocationSelect() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
-        <DropdownMenuItem onClick={() => navigate(null)} className="text-sm">
+        <DropdownMenuItem onClick={() => setLocation(null)} className="text-sm">
           {active ? null : <Check aria-hidden="true" className="size-4" />}
           <span className={cn(active && "pl-4")}>All Locations</span>
         </DropdownMenuItem>
-        {(locations ?? []).map((location) => (
+        {(locations ?? []).map((location2) => (
           <DropdownMenuItem
-            key={location.id}
-            onClick={() => navigate(location.slug)}
+            key={location2.id}
+            onClick={() => setLocation({ location: location2.slug })}
             className="text-sm"
           >
-            {active === location.slug ? <Check aria-hidden="true" className="size-4" /> : null}
-            <span className={cn(active !== location.slug && "pl-4")}>{location.name}</span>
+            {active === location2.slug ? <Check aria-hidden="true" className="size-4" /> : null}
+            <span className={cn(active !== location2.slug && "pl-4")}>{location2.name}</span>
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -82,10 +86,9 @@ function LocationSelect() {
 }
 
 function HeaderSearch() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const inputRef = useRef<HTMLInputElement>(null);
-  const activeQuery = searchParams.get("q") ?? "";
+  const [{ q }, setQ] = useQueryStates({ q: exploreFilterParsers.q }, HEADER_URL_OPTIONS);
+  const activeQuery = q ?? "";
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -104,10 +107,7 @@ function HeaderSearch() {
       onSubmit={(event) => {
         event.preventDefault();
         const value = inputRef.current?.value.trim() ?? "";
-        const params = new URLSearchParams(searchParams.toString());
-        if (value) params.set("q", value);
-        else params.delete("q");
-        router.push(params.size > 0 ? `/explore?${params.toString()}` : "/explore");
+        void setQ({ q: value || null });
       }}
     >
       <Search
