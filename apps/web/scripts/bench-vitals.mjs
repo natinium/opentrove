@@ -74,6 +74,7 @@ async function main() {
   const results = [];
   for (const [label, url] of [
     ["web /", `${WEB_URL}/`],
+    ["web /explore", `${WEB_URL}/explore`],
     ["docs /docs", `${DOCS_URL}/docs`],
   ]) {
     for (let index = 0; index < SAMPLES; index += 1) {
