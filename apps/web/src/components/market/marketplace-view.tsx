@@ -51,7 +51,7 @@ export function MarketplaceView() {
           hasMore={Boolean(search.hasNextPage)}
           isFetchingMore={search.isFetchingNextPage}
           onLoadMore={() => search.fetchNextPage()}
-          onReset={() => window.history.replaceState(null, "", "/")}
+          onReset={() => window.history.replaceState(null, "", "/explore")}
         />
       </section>
       <CompareTray currency={currency} rates={rateData?.rates} />

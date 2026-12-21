@@ -130,13 +130,18 @@ sample.
 
 | Metric                                       | Value                                                               |
 | -------------------------------------------- | ------------------------------------------------------------------- |
-| Web client JS chunks (`.next/static/chunks`) | **2.24 MB** across 48 files (+205 KB media in 15 files)             |
-| Docs client JS chunks                        | 3.57 MB across 287 files                                            |
-| Web route inventory                          | 72 routes — 13 static, 58 dynamic serverless, 4 partial-prerendered |
-| Automated tests                              | 202 Vitest suites + 22 Playwright E2E journeys                      |
+| Web client JS chunks (`.next/static/chunks`) | **2.5 MB** across 50 files (+236 KB media in 15 files)              |
+| Docs client JS chunks                        | 4.1 MB across 285 files                                             |
+| Web route inventory                          | 74 routes — 15 static, 56 dynamic serverless, 3 partial-prerendered |
+| Automated tests                              | 234 Vitest suites + 33 Playwright E2E journeys                      |
 | OpenAPI surface                              | 39 paths / 32 schemas (OpenAPI 3.1)                                 |
 | MCP surface                                  | 25 tools / 5 resources, Streamable HTTP + stdio transports          |
 | Docs corpus                                  | 11 MDX guides + 52 generated OpenAPI operation pages                |
+
+> Build-output rows refreshed 2026-12-21 after the Phase 9A landing/route
+> split (new landing client islands, 2 new routes, 32 new Vitest suites,
+> 11 new E2E journeys). Latency and vitals rows above remain the
+> 2026-12-19 production measurements.
 
 ## Reproduce
 

@@ -39,7 +39,7 @@ const otpSchema = z.object({
 export function SignInView() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") ?? "/";
+  const next = searchParams.get("next") ?? "/explore";
   const [signingIn, setSigningIn] = useState(false);
 
   const finish = () => {

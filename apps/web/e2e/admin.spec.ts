@@ -55,7 +55,7 @@ test.describe("Admin control plane", () => {
     await demoSignIn(page, "Demo Admin");
 
     // Capture the active strip state, then publish an E2E banner.
-    await page.goto("/");
+    await page.goto("/explore");
     await expect(page.getByRole("button", { name: "Dismiss announcement" })).toBeVisible();
 
     await page.goto("/admin");
@@ -64,7 +64,7 @@ test.describe("Admin control plane", () => {
     await page.getByRole("button", { name: "Publish" }).click();
     await expect(page.getByText(/banner published/i)).toBeVisible();
 
-    await page.goto("/");
+    await page.goto("/explore");
     await expect(
       page.getByText("E2E banner: Playwright announcement cutover verified"),
     ).toBeVisible();
@@ -75,7 +75,7 @@ test.describe("Admin control plane", () => {
     await page.getByRole("button", { name: "Publish" }).click();
     await expect(page.getByText(/banner published/i)).toBeVisible();
 
-    await page.goto("/");
+    await page.goto("/explore");
     await expect(page.getByText(/zero listing fees during launch week/i)).toBeVisible();
   });
 });

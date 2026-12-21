@@ -4,11 +4,18 @@
  * URL <-> search filter codec: one source of truth for the storefront's
  * synced query string (`?q=&category=&location=&condition=&minPrice=&
  * maxPrice=&verifiedOnly=&sort=&attr_*=`) and the SDK's search params.
+ *
+ * Since Phase 9A the marketplace feed lives at **`/explore`** (the `/`
+ * route serves the product landing page), so every generated storefront
+ * URL defaults to the `/explore` base path.
  */
 import type { CategoryItem, SearchListingsParams } from "@opentrove/client";
 import type { AttributeFilter } from "@opentrove/core";
 
 const ATTR_PREFIX = "attr_";
+
+/** Canonical storefront base path (marketplace feed route). */
+export const EXPLORE_BASE_PATH = "/explore";
 
 export function filtersFromSearchParams(searchParams: URLSearchParams): SearchListingsParams {
   const attributes: Record<string, AttributeFilter> = {};
@@ -69,11 +76,13 @@ export function hasActiveFilters(searchParams: URLSearchParams): boolean {
 
 /**
  * Builds the storefront URL with a filter patch applied: `null` values
- * remove their keys, `undefined` values are left untouched.
+ * remove their keys, `undefined` values are left untouched. Defaults to
+ * the `/explore` feed route.
  */
 export function urlWithPatch(
   searchParams: URLSearchParams,
   patch: Record<string, string | null>,
+  basePath: string = EXPLORE_BASE_PATH,
 ): string {
   const next = new URLSearchParams(searchParams.toString());
   for (const [key, value] of Object.entries(patch)) {
@@ -81,7 +90,7 @@ export function urlWithPatch(
     else next.set(key, value);
   }
   next.delete("cursor");
-  return next.size > 0 ? `/?${next.toString()}` : "/";
+  return next.size > 0 ? `${basePath}?${next.toString()}` : basePath;
 }
 
 /** Filterable attribute definitions for a category (dynamic facets). */

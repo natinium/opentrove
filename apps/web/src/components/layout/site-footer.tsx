@@ -21,7 +21,7 @@ export function SiteFooter() {
           aria-label="Footer"
           className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground"
         >
-          <Link href="/" className="transition-colors hover:text-foreground">
+          <Link href="/explore" className="transition-colors hover:text-foreground">
             Marketplace
           </Link>
           <Link href="/post" className="transition-colors hover:text-foreground">

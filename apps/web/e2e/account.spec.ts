@@ -11,7 +11,7 @@ test.describe("Auth, Post wizard & profile", () => {
   test("demo login as Elena redirects cleanly to the signed-in storefront", async ({ page }) => {
     const getErrors = collectPageErrors(page);
     await demoSignIn(page, "Elena (SF)");
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/explore$/);
     // Signed-in header state.
     await expect(page.getByLabel("App settings")).toBeVisible();
     expect(getErrors()).toEqual([]);

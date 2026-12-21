@@ -62,10 +62,16 @@ export default function DocsHomePage() {
               Read the docs
             </Link>
             <a
-              href={WEB_URL}
+              href={`${WEB_URL}/explore`}
               className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/10"
             >
               Open the live storefront
+            </a>
+            <a
+              href={WEB_URL}
+              className="inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold text-white/70 transition-colors hover:text-white"
+            >
+              What is OpenTrove?
             </a>
             <a
               href="https://github.com/natinium/opentrove"

@@ -79,7 +79,7 @@ export function SignUpView() {
         return;
       }
       toast.success("Welcome to opentrove");
-      router.push("/");
+      router.push("/explore");
       router.refresh();
     },
   });

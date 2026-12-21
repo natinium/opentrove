@@ -50,7 +50,7 @@ describe("AdminDenied 403 screen", () => {
     render(<AdminDenied />);
     expect(screen.getByRole("heading", { name: /403 — access denied/i })).toBeInTheDocument();
     const back = screen.getByRole("link", { name: /back to the marketplace/i });
-    expect(back).toHaveAttribute("href", "/");
+    expect(back).toHaveAttribute("href", "/explore");
   });
 
   it("never leaks admin module names or chrome", () => {

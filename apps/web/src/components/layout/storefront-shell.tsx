@@ -12,7 +12,9 @@ export function StorefrontShell({ children }: Readonly<{ children: React.ReactNo
     <div className="flex min-h-dvh flex-col">
       <AnnouncementStrip />
       <SiteHeader />
-      <main className="flex-1">{children}</main>
+      <main id="main-content" className="flex-1">
+        {children}
+      </main>
       <SiteFooter />
       <ImageLightbox />
     </div>

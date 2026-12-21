@@ -42,7 +42,7 @@ function LocationSelect() {
     const params = new URLSearchParams(searchParams.toString());
     if (slug) params.set("location", slug);
     else params.delete("location");
-    router.push(params.size > 0 ? `/?${params.toString()}` : "/");
+    router.push(params.size > 0 ? `/explore?${params.toString()}` : "/explore");
   };
 
   const label = active
@@ -107,7 +107,7 @@ function HeaderSearch() {
         const params = new URLSearchParams(searchParams.toString());
         if (value) params.set("q", value);
         else params.delete("q");
-        router.push(params.size > 0 ? `/?${params.toString()}` : "/");
+        router.push(params.size > 0 ? `/explore?${params.toString()}` : "/explore");
       }}
     >
       <Search
@@ -186,6 +186,14 @@ export function SiteHeader() {
               </Link>
             </Button>
           ) : null}
+          <Button
+            variant="ghost"
+            size="sm"
+            asChild
+            className="hidden text-muted-foreground sm:inline-flex"
+          >
+            <Link href="/explore">Explore</Link>
+          </Button>
           <Button
             variant="ghost"
             size="sm"

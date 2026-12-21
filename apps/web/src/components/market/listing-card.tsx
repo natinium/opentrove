@@ -67,7 +67,7 @@ export function ListingImage({
   const [failed, setFailed] = useState(false);
   const Icon = icon;
   if (!listing.imageUrl || failed) {
-    // Stylized placeholder: seeded imagery uses a demo CDN, so missing art
+    // Stylized placeholder: missing art (broken upload, purged CDN object)
     // renders as a Deep Nebula tile instead of a broken image glyph.
     return (
       <div

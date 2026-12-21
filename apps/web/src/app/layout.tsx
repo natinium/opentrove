@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Space_Grotesk } from "next/font/google";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { AppProviders } from "@/components/providers/app-providers";
 import { OPENTROVE_THEME_SCRIPT, ThemeProvider } from "@/components/theme/theme-provider";
 
@@ -79,12 +80,25 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       className={`${geist.variable} ${geistMono.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans">
+        {/* A11y: skip navigation as the first focusable element of every route.
+            Each route group provides its own <main id="main-content"> target. */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+        >
+          Skip to main content
+        </a>
         {/* Zero-flash Deep Nebula theme: applied before first paint. The script
             is a build-time constant (see theme-provider.tsx), never user input. */}
         {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static, build-time theme script with no dynamic content */}
         <script dangerouslySetInnerHTML={{ __html: OPENTROVE_THEME_SCRIPT }} />
         <ThemeProvider>
-          <AppProviders>{children}</AppProviders>
+          {/* nuqs URL-state adapter (Phase 9A foundation): every parser-based
+              search-param surface (explore feed now, admin tables in 9B)
+              reads and writes the URL through this single provider. */}
+          <NuqsAdapter>
+            <AppProviders>{children}</AppProviders>
+          </NuqsAdapter>
         </ThemeProvider>
       </body>
     </html>

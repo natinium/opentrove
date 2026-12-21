@@ -34,7 +34,7 @@ export function AuthPanel() {
           <OpenTroveLogo withWordmark className="size-9" />
         </div>
         <Link
-          href="/"
+          href="/explore"
           className="flex w-fit items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white/80 transition-colors hover:border-white/40 hover:text-white"
         >
           <ArrowLeft aria-hidden="true" className="size-3.5" />

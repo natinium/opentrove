@@ -44,7 +44,7 @@ export function SavedItemsTab() {
           Tap the heart on any listing to keep it here with price-drop alerts.
         </p>
         <Button asChild size="sm" variant="outline">
-          <Link href="/">Browse marketplace</Link>
+          <Link href="/explore">Browse marketplace</Link>
         </Button>
       </div>
     );

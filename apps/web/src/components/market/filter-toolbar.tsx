@@ -170,7 +170,7 @@ export function FilterToolbar({
 
             {hasFilters ? (
               <Button variant="ghost" size="sm" asChild className="text-muted-foreground">
-                <a href="/" aria-label="Clear all filters">
+                <a href="/explore" aria-label="Clear all filters">
                   <X aria-hidden="true" className="size-3.5" />
                   Clear
                 </a>

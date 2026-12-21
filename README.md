@@ -19,7 +19,8 @@
 
 |                           |                                                                                                                    |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Storefront                | <https://opentrove-web.vercel.app>                                                                                 |
+| Landing page              | <https://opentrove-web.vercel.app>                                                                                 |
+| Marketplace (/explore)    | <https://opentrove-web.vercel.app/explore>                                                                         |
 | Docs portal               | <https://opentrove-docs.vercel.app/docs>                                                                           |
 | Interactive API reference | <https://opentrove-docs.vercel.app/docs/api-reference>                                                             |
 | For AI agents             | <https://opentrove-docs.vercel.app/llms.txt> · [`/llms-full.txt`](https://opentrove-docs.vercel.app/llms-full.txt) |
@@ -164,7 +165,8 @@ pnpm install
 pnpm dev
 ```
 
-- Storefront: <http://localhost:3000>
+- Landing page: <http://localhost:3000>
+- Marketplace: <http://localhost:3000/explore>
 - Docs portal: <http://localhost:3001/docs>
 
 ```bash

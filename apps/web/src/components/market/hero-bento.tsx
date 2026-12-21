@@ -48,7 +48,7 @@ export function HeroBento({ totalListings }: Readonly<{ totalListings: number | 
             {TRENDING.map((term) => (
               <Link
                 key={term}
-                href={`/?q=${encodeURIComponent(term)}`}
+                href={`/explore?q=${encodeURIComponent(term)}`}
                 className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs text-white/80 transition-colors hover:border-white/40 hover:text-white"
               >
                 {term}

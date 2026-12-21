@@ -27,7 +27,7 @@ export function SellerProfileClient({ sellerId }: Readonly<{ sellerId: string }>
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
       <Button asChild variant="ghost" size="sm" className="-ml-2 self-start text-muted-foreground">
-        <a href="/">
+        <a href="/explore">
           <ArrowLeft aria-hidden="true" className="size-3.5" />
           Back to marketplace
         </a>

@@ -12,7 +12,7 @@ test.describe("Storefront & search", () => {
     page,
   }) => {
     const getErrors = collectPageErrors(page);
-    await page.goto("/");
+    await page.goto("/explore");
 
     // The announcement strip is live (active copy may vary while the demo
     // plugins publish; the seeded copy is restored by the admin journey).
@@ -28,7 +28,7 @@ test.describe("Storefront & search", () => {
   });
 
   test("clicking the Electronics category filters the grid", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/explore");
     await page.getByRole("link", { name: "Electronics" }).first().click();
     await expect(page).toHaveURL(/category=electronics/);
     await expect(page.getByText("AD-4821").first()).toBeVisible();
@@ -39,7 +39,7 @@ test.describe("Storefront & search", () => {
   test("typo search 'Makbook' recovers the MacBook Pro via pg_trgm fuzzy matching", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/explore");
     const search = page.getByRole("searchbox", { name: "Search listings" });
     await search.fill("Makbook");
     await search.press("Enter");
@@ -49,7 +49,7 @@ test.describe("Storefront & search", () => {
   });
 
   test("switching display currency USD -> ETB re-renders prices", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/explore");
     const firstPrice = page.locator('[data-testid="listing-price"]').first();
     await expect(firstPrice).toBeVisible();
     const usdText = await firstPrice.textContent();
@@ -62,7 +62,7 @@ test.describe("Storefront & search", () => {
   });
 
   test("theme toggle flips the Deep Nebula dark class on <html>", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/explore");
     const root = page.locator("html");
     const startedDark = await root.evaluate((element) => element.classList.contains("dark"));
 

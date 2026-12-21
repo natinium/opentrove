@@ -146,7 +146,7 @@ export function AdminShell({
 
   const signOut = async () => {
     await authClient.signOut();
-    router.push("/");
+    router.push("/explore");
   };
 
   const submitJump = (event: React.FormEvent<HTMLFormElement>) => {
@@ -391,7 +391,7 @@ export function AdminShell({
             </Button>
 
             <Button asChild variant="outline" size="sm">
-              <Link href="/">
+              <Link href="/explore">
                 <Gauge aria-hidden="true" className="size-4" />
                 Storefront
               </Link>
@@ -399,7 +399,9 @@ export function AdminShell({
           </div>
         </header>
 
-        <main className="min-w-0 flex-1 p-4 sm:p-6">{children}</main>
+        <main id="main-content" className="min-w-0 flex-1 p-4 sm:p-6">
+          {children}
+        </main>
       </div>
     </div>
   );

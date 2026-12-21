@@ -46,7 +46,7 @@ export function UserAvatarMenu({ user }: Readonly<{ user: AvatarMenuUser }>) {
   const signOut = async () => {
     await authClient.signOut();
     toast.success("Signed out");
-    router.push("/");
+    router.push("/explore");
     router.refresh();
   };
 

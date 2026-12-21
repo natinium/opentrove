@@ -30,7 +30,7 @@ export function ListingDetailClient({ id }: Readonly<{ id: string }>) {
           It may have been removed or is still pending moderation.
         </p>
         <Button asChild variant="outline" size="sm">
-          <Link href="/">Back to marketplace</Link>
+          <Link href="/explore">Back to marketplace</Link>
         </Button>
       </div>
     );
