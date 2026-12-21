@@ -1,23 +1,20 @@
 /**
- * Product landing page (`/`): the OSS positioning surface. Server-rendered
- * with tiny client islands (mobile nav sheet, theme toggle, code tabs,
- * copy buttons, hero preview category filters). Zero API calls — all demo
- * data is the deterministic seed mirror in `lib/launch-preview-data.ts`.
+ * Product landing page (`/`): the OSS positioning surface. The hero preview
+ * renders the real `ListingCardView` whose relative timestamps read the
+ * clock (`Date.now()` inside `timeAgo`) — illegal during a static
+ * prerender under `cacheComponents`, and Next 16.5.1 double-inserts
+ * streamed Suspense holes on fully-static routes (a second detached copy
+ * appears after hydration). The account/admin segments already solve this
+ * by opting into request-time rendering with `connection()`; the landing
+ * does the same. It reads no database, so per-request SSR stays fast.
  *
  * History: through Phase 8 this route rendered the marketplace feed; v2
  * (Phase 9A) moved the feed to `/explore` and made `/` the landing page.
  * Legacy feed URLs (`/?q=…`) 308-redirect in `src/proxy.ts`.
  */
 import type { Metadata } from "next";
-import { BenchmarksSection } from "@/components/landing/benchmarks-section";
-import { BentoGrid } from "@/components/landing/bento-grid";
-import { CodeShowcase } from "@/components/landing/code-showcase";
-import { ComparisonTable } from "@/components/landing/comparison-table";
-import { DeployCta } from "@/components/landing/deploy-cta";
-import { HeroSection } from "@/components/landing/hero-section";
-import { ProofStrip } from "@/components/landing/proof-strip";
-import { SecuritySection } from "@/components/landing/security-section";
-import { REPO_URL } from "@/lib/site";
+import { connection } from "next/server";
+import { LandingSections } from "@/components/landing/landing-page-sections";
 
 const SITE_URL = "https://opentrove-web.vercel.app";
 
@@ -50,50 +47,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-/** JSON-LD: SoftwareApplication + Organization (valid schema.org vocabulary). */
-function JsonLd() {
-  const data = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "SoftwareApplication",
-        name: "opentrove",
-        applicationCategory: "BusinessApplication",
-        applicationSubCategory: "Marketplace platform",
-        operatingSystem: "Node.js 20+, PostgreSQL 18",
-        url: SITE_URL,
-        codeRepository: REPO_URL,
-        license: "https://opensource.org/licenses/MIT",
-        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-        description:
-          "Open-source peer-to-peer classifieds platform: Postgres-native hybrid search, risk-scoring trust engine, dynamic category schemas, plugin engine, dual-role MCP server, and a full admin operations plane.",
-      },
-      {
-        "@type": "Organization",
-        name: "opentrove contributors",
-        url: SITE_URL,
-        sameAs: [REPO_URL],
-      },
-    ],
-  };
-  return (
-    // biome-ignore lint/security/noDangerouslySetInnerHtml: static JSON-LD built from repo constants, no user input
-    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />
-  );
-}
-
-export default function LandingPage() {
-  return (
-    <>
-      <JsonLd />
-      <HeroSection />
-      <ProofStrip />
-      <BentoGrid />
-      <CodeShowcase />
-      <BenchmarksSection />
-      <SecuritySection />
-      <ComparisonTable />
-      <DeployCta />
-    </>
-  );
+export default async function LandingPage() {
+  await connection();
+  return <LandingSections />;
 }

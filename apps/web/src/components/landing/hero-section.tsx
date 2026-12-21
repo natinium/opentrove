@@ -6,49 +6,11 @@
  */
 import { BookOpen, Boxes, FileText, Rocket, Terminal } from "lucide-react";
 import Link from "next/link";
-import { Suspense } from "react";
 import { HeroPreview } from "@/components/landing/hero-preview";
 import { Button } from "@/components/ui/button";
 import { DOCS_URL } from "@/lib/site";
 
 const DOCS_BASE = DOCS_URL.replace(/\/docs$/, "");
-
-/**
- * Prerender-safe shell for the streamed preview hole: the cards use
- * relative timestamps (`Date.now()` inside `timeAgo`), which is illegal
- * during a static prerender, so the artifact resolves in a Suspense
- * boundary (`cacheComponents` contract). No API calls — just server time.
- */
-function HeroPreviewSkeleton() {
-  return (
-    <div
-      aria-hidden="true"
-      className="overflow-hidden rounded-2xl border border-white/15 bg-card shadow-2xl shadow-black/40"
-    >
-      <div className="h-11 border-b border-border/70 bg-muted/60" />
-      <div className="h-9 nebula-gradient opacity-70" />
-      <div className="flex flex-col gap-3 p-5">
-        <div className="flex gap-2">
-          {[0, 1, 2, 3].map((key) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: fixed-count skeleton chips
-            <div key={key} className="h-8 w-24 rounded-full bg-muted/60" />
-          ))}
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }, (_, key) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: fixed-count skeleton cards
-            <div key={key} className="flex flex-col gap-2 rounded-xl border border-border/60 p-3">
-              <div className="aspect-[4/3] w-full rounded-lg bg-muted/60" />
-              <div className="h-3 w-1/3 rounded bg-muted/60" />
-              <div className="h-4 w-5/6 rounded bg-muted/60" />
-              <div className="h-5 w-1/3 rounded bg-muted/60" />
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export function HeroSection() {
   return (
@@ -122,9 +84,7 @@ export function HeroSection() {
           </nav>
         </div>
 
-        <Suspense fallback={<HeroPreviewSkeleton />}>
-          <HeroPreview />
-        </Suspense>
+        <HeroPreview />
       </div>
     </section>
   );

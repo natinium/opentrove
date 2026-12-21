@@ -24,8 +24,10 @@ test.describe("Landing page", () => {
     await expect(page.getByRole("link", { name: "llms.txt" }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: /MCP Server/i }).first()).toBeVisible();
 
-    // HeroPreview: real listing cards from the seed (>=3 rendered of 9)
-    const preview = page.getByTestId("hero-preview");
+    // HeroPreview: real listing cards from the seed (>=3 rendered of 9).
+    // Scoped to the main landmark: Next's partial-prefetch container can
+    // transiently hold a second detached copy during hydration.
+    const preview = page.locator("#main-content").getByTestId("hero-preview");
     await expect(preview).toBeVisible();
     await expect(preview.getByTestId("listing-card").first()).toBeVisible();
     const cardCount = await preview.getByTestId("listing-card").count();

@@ -3,7 +3,8 @@
  */
 import { chromium } from "@playwright/test";
 
-const BASE = process.env.PLAYWRIGHT_BASE_URL ?? "https://opentrove-mcxgfevn9-natiniums-projects.vercel.app";
+const BASE =
+  process.env.PLAYWRIGHT_BASE_URL ?? "https://opentrove-mcxgfevn9-natiniums-projects.vercel.app";
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 375, height: 812 } });

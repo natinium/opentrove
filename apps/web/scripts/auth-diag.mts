@@ -4,12 +4,14 @@
  */
 import { chromium } from "@playwright/test";
 
-const BASE = process.env.PLAYWRIGHT_BASE_URL ?? "https://opentrove-mcxgfevn9-natiniums-projects.vercel.app";
+const BASE =
+  process.env.PLAYWRIGHT_BASE_URL ?? "https://opentrove-mcxgfevn9-natiniums-projects.vercel.app";
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
 page.on("console", (m) => {
-  if (m.type() === "error" || m.type() === "warning") console.log("[console]", m.type(), m.text().slice(0, 200));
+  if (m.type() === "error" || m.type() === "warning")
+    console.log("[console]", m.type(), m.text().slice(0, 200));
 });
 page.on("response", async (res) => {
   if (res.url().includes("/api/auth")) {

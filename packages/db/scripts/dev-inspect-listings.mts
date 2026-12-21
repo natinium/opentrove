@@ -2,8 +2,7 @@
  * One-off: inspect the dev branch listing volume (no secrets printed).
  * Usage: pnpm exec tsx scripts/dev-inspect-listings.mts (from packages/db)
  */
-import { readFileSync } from "node:fs";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 for (const file of ["../../../.env.local", "../../../.env"]) {
@@ -18,6 +17,7 @@ for (const file of ["../../../.env.local", "../../../.env"]) {
 }
 
 import { drizzle as drizzleNeonHttp } from "drizzle-orm/neon-http";
+
 const { sql } = await import("drizzle-orm");
 
 const db = drizzleNeonHttp({ connection: process.env.DATABASE_URL, casing: "snake_case" });
