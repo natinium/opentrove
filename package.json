@@ -19,6 +19,7 @@
     "format": "biome format --write .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "pnpm --filter web test:e2e",
     "prepare": "husky",
     "bench": "pnpm --filter @opentrove/db bench && pnpm --filter @opentrove/core bench:trust && pnpm --filter web bench:http"
   },
