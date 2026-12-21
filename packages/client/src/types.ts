@@ -600,8 +600,17 @@ export interface AdminListingSummary {
 }
 
 /** JSON result of `admin.listings` (envelope meta carries total/page/pageSize). */
+/** SQL facet counts (each excludes its own filter). */
+export interface AdminListingsFacets {
+  status: Record<string, number>;
+  category: Record<string, number>;
+  location: Record<string, number>;
+}
+
 export interface AdminListingsResult {
   items: AdminListingSummary[];
+  /** Live facet counts for the table's faceted pickers (optional). */
+  facets?: AdminListingsFacets;
   /** Total matching rows across all pages (from the envelope meta). */
   total?: number;
   page?: number;
