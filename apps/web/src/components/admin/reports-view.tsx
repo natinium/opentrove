@@ -30,6 +30,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAdminReports, useInvalidateAdmin } from "@/hooks/api/admin";
 import { api } from "@/lib/api-client";
 import { timeAgo } from "@/lib/format";
+import { reportsTableParsers, useAdminTableState } from "@/lib/table-url-state";
 import { cn } from "@/lib/utils";
 
 const SEVERITY_BADGE: Record<string, string> = {
@@ -40,14 +41,19 @@ const SEVERITY_BADGE: Record<string, string> = {
 };
 
 export function ReportsView() {
-  const [status, setStatus] = useState<ReportStatus | undefined>(undefined);
-  const [severity, setSeverity] = useState<ReportSeverity | undefined>(undefined);
-  const [page, setPage] = useState(1);
+  const [tableState, patch] = useAdminTableState(reportsTableParsers);
+  const { status, severity, page } = tableState;
   const [takedown, setTakedown] = useState<AdminReportRecord | null>(null);
   const [suspendSeller, setSuspendSeller] = useState(false);
   const [resolutionNote, setResolutionNote] = useState("");
 
-  const { data, isPending } = useAdminReports({ status, severity, page, pageSize: 10 });
+  const { data, isPending } = useAdminReports({
+    status: status ?? undefined,
+    severity: severity ?? undefined,
+    page,
+    pageSize: 10,
+  });
+
   const invalidate = useInvalidateAdmin();
 
   const resolveMutation = useMutation({
@@ -229,21 +235,20 @@ export function ReportsView() {
           {
             id: "status",
             label: "Status",
-            value: status,
+            value: status ?? undefined,
             options: [
               { label: "Open", value: "open" },
               { label: "Resolved", value: "resolved" },
               { label: "Dismissed", value: "dismissed" },
             ],
             onChange: (value) => {
-              setStatus(value as ReportStatus | undefined);
-              setPage(1);
+              void patch({ status: (value as ReportStatus | null) ?? null, page: null });
             },
           },
           {
             id: "severity",
             label: "Severity",
-            value: severity,
+            value: severity ?? undefined,
             options: [
               { label: "Critical", value: "critical" },
               { label: "High", value: "high" },
@@ -251,21 +256,18 @@ export function ReportsView() {
               { label: "Low", value: "low" },
             ],
             onChange: (value) => {
-              setSeverity(value as ReportSeverity | undefined);
-              setPage(1);
+              void patch({ severity: (value as ReportSeverity | null) ?? null, page: null });
             },
           },
         ]}
         onReset={() => {
-          setStatus(undefined);
-          setSeverity(undefined);
-          setPage(1);
+          void patch({ status: null, severity: null, page: null });
         }}
         serverPagination={{
           page,
           pageSize: 10,
           total: data?.total ?? 0,
-          onPageChange: setPage,
+          onPageChange: (next) => void patch({ page: next }),
         }}
         emptyTitle="No reports"
         emptyDescription="Nothing in the safety inbox for these filters."

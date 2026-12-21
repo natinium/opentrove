@@ -58,11 +58,13 @@ const LISTING_STATUSES = [
 
 const MODERATION_STATUSES = ["all", "pending", "flagged", "approved", "rejected"] as const;
 const ASSIGNEES = ["all", "me", "unassigned"] as const;
-const SEVERITIES = ["low", "medium", "high", "critical"] as const;
-const STREAMS = ["all", "moderation", "users", "webhooks", "system"] as const;
+const SEVERITIES = ["low", "medium", "high"] as const;
+const STREAMS = ["moderation", "billing", "trust", "system", "mcp"] as const;
 const KYC_STATUSES = ["unverified", "pending", "verified"] as const;
 const ROLES = ["user", "moderator", "admin"] as const;
-const TIERS = ["free", "spotlight", "featured"] as const;
+// Tiers are free-form in the ledger schema; the curated set matches the
+// boost products surfaced by the billing view.
+const TIERS = ["standard", "featured", "spotlight"] as const;
 
 /** `/admin/moderation` — queue quick filters. */
 export const moderationTableParsers = {
@@ -92,7 +94,7 @@ export const usersTableParsers = {
 /** `/admin/reports` — abuse report filters. */
 export const reportsTableParsers = {
   ...tableSharedParsers,
-  status: parseAsStringEnum(["open", "investigating", "resolved", "dismissed"]),
+  status: parseAsStringEnum(["open", "resolved", "dismissed"]),
   severity: parseAsStringEnum([...SEVERITIES]),
 };
 
@@ -100,7 +102,7 @@ export const reportsTableParsers = {
 export const transactionsTableParsers = {
   ...tableSharedParsers,
   tier: parseAsStringEnum([...TIERS]),
-  status: parseAsStringEnum(["succeeded", "refunded", "failed", "pending"]),
+  status: parseAsStringEnum(["pending", "paid", "refunded", "failed"]),
 };
 
 /** `/admin/audit-logs` — log stream filter. */

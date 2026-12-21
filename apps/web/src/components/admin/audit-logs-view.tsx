@@ -12,6 +12,7 @@ import { AdminDataTable } from "@/components/admin/admin-data-table";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { useAdminAuditLogs } from "@/hooks/api/admin";
 import { timeAgo } from "@/lib/format";
+import { auditLogsTableParsers, useAdminTableState } from "@/lib/table-url-state";
 
 const STREAM_BADGE: Record<string, string> = {
   moderation: "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400",
@@ -22,11 +23,15 @@ const STREAM_BADGE: Record<string, string> = {
 };
 
 export function AuditLogsView() {
-  const [stream, setStream] = useState<AuditLogRecord["stream"] | undefined>(undefined);
-  const [q, setQ] = useState("");
-  const [page, setPage] = useState(1);
+  const [tableState, patch] = useAdminTableState(auditLogsTableParsers);
+  const { stream, q, page } = tableState;
 
-  const { data, isPending } = useAdminAuditLogs({ stream, q: q || undefined, page, pageSize: 10 });
+  const { data, isPending } = useAdminAuditLogs({
+    stream: stream ?? undefined,
+    q: q || undefined,
+    page,
+    pageSize: 10,
+  });
 
   const columns: AdminTableColumnDef<AuditLogRecord>[] = [
     {
@@ -92,10 +97,9 @@ export function AuditLogsView() {
         data={data?.items ?? []}
         isLoading={isPending}
         search={{
-          value: q,
+          value: q ?? undefined,
           onChange: (value) => {
-            setQ(value);
-            setPage(1);
+            void patch({ q: value || null, page: null });
           },
           placeholder: "Search actor, target, or summary…",
         }}
@@ -103,7 +107,7 @@ export function AuditLogsView() {
           {
             id: "stream",
             label: "Stream",
-            value: stream,
+            value: stream ?? undefined,
             options: [
               { label: "Moderation", value: "moderation" },
               { label: "Billing", value: "billing" },
@@ -112,21 +116,21 @@ export function AuditLogsView() {
               { label: "MCP", value: "mcp" },
             ],
             onChange: (value) => {
-              setStream(value as AuditLogRecord["stream"] | undefined);
-              setPage(1);
+              void patch({
+                stream: (value as AuditLogRecord["stream"] | null) ?? null,
+                page: null,
+              });
             },
           },
         ]}
         onReset={() => {
-          setStream(undefined);
-          setQ("");
-          setPage(1);
+          void patch({ stream: null, q: null, page: null });
         }}
         serverPagination={{
           page,
           pageSize: 10,
           total: data?.total ?? 0,
-          onPageChange: setPage,
+          onPageChange: (next) => void patch({ page: next }),
         }}
         emptyTitle="No audit events"
         emptyDescription="Governance actions land here as they happen."

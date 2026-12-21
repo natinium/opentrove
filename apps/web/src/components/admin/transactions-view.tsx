@@ -19,6 +19,7 @@ import { useAdminTransactions } from "@/hooks/api/admin";
 import { useCurrencyRates } from "@/hooks/api/catalog";
 import { usePreferences } from "@/hooks/use-preferences";
 import { formatPrice, timeAgo } from "@/lib/format";
+import { transactionsTableParsers, useAdminTableState } from "@/lib/table-url-state";
 
 const TIERS = [
   {
@@ -45,15 +46,12 @@ export function TransactionsView() {
   const { currency } = usePreferences();
   const { data: ratesData } = useCurrencyRates();
   const rates = ratesData?.rates;
-  const [tier, setTier] = useState<string | undefined>(undefined);
-  const [status, setStatus] = useState<"pending" | "paid" | "refunded" | "failed" | undefined>(
-    undefined,
-  );
-  const [page, setPage] = useState(1);
+  const [tableState, patch] = useAdminTableState(transactionsTableParsers);
+  const { tier, status, page } = tableState;
 
   const { data, isPending } = useAdminTransactions({
-    tier,
-    status,
+    tier: tier ?? undefined,
+    status: status ?? undefined,
     page,
     pageSize: 10,
   });
@@ -181,17 +179,19 @@ export function TransactionsView() {
           {
             id: "tier",
             label: "Package",
-            value: tier,
+            value: tier ?? undefined,
             options: TIERS.map((meta) => ({ label: meta.title, value: meta.key })),
             onChange: (value) => {
-              setTier(value);
-              setPage(1);
+              void patch({
+                tier: (value as (typeof TIERS)[number]["key"] | null) ?? null,
+                page: null,
+              });
             },
           },
           {
             id: "status",
             label: "Status",
-            value: status,
+            value: status ?? undefined,
             options: [
               { label: "Paid", value: "paid" },
               { label: "Pending", value: "pending" },
@@ -199,21 +199,21 @@ export function TransactionsView() {
               { label: "Failed", value: "failed" },
             ],
             onChange: (value) => {
-              setStatus(value as "pending" | "paid" | "refunded" | "failed" | undefined);
-              setPage(1);
+              void patch({
+                status: (value as "pending" | "paid" | "refunded" | "failed" | null) ?? null,
+                page: null,
+              });
             },
           },
         ]}
         onReset={() => {
-          setTier(undefined);
-          setStatus(undefined);
-          setPage(1);
+          void patch({ tier: null, status: null, page: null });
         }}
         serverPagination={{
           page,
           pageSize: 10,
           total: data?.total ?? 0,
-          onPageChange: setPage,
+          onPageChange: (next) => void patch({ page: next }),
         }}
         emptyTitle="No transactions"
         emptyDescription="Boost payments will appear here."

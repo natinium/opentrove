@@ -26,11 +26,19 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useAdminWebhooks, useInvalidateAdmin } from "@/hooks/api/admin";
 import { api } from "@/lib/api-client";
 import { timeAgo } from "@/lib/format";
+import { useAdminTableState, webhooksTableParsers } from "@/lib/table-url-state";
 
 const ALL_EVENTS: WebhookEventName[] = [
   "listing.created",
@@ -47,6 +55,14 @@ export function WebhooksView() {
   const [createOpen, setCreateOpen] = useState(false);
   const [url, setUrl] = useState("");
   const [events, setEvents] = useState<WebhookEventName[]>(["listing.created"]);
+  // URL-persisted quick filters over the fetched endpoint list.
+  const [filterState, patchFilter] = useAdminTableState(webhooksTableParsers);
+  const { active, event } = filterState;
+  const visibleWebhooks = (webhooks ?? []).filter((webhook) => {
+    if (active !== null && webhook.isActive !== active) return false;
+    if (event && !webhook.events.includes(event as WebhookEventName)) return false;
+    return true;
+  });
 
   const createMutation = useMutation({
     mutationFn: () => api.admin.createWebhook({ url: url.trim(), events, isActive: true }),
@@ -131,81 +147,120 @@ export function WebhooksView() {
           </p>
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {(webhooks ?? []).map((webhook) => (
-            <Card key={webhook.id}>
-              <CardHeader className="pb-2">
-                <CardTitle className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 font-mono text-sm">
-                    <Radio aria-hidden="true" className="size-4 text-indigo-500" />
-                    {webhook.publicId}
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <Activity aria-hidden="true" className="size-3.5" />
-                      {webhook.deliveriesCount} sent
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant={active === true ? "default" : "outline"}
+              size="sm"
+              className="h-8"
+              aria-pressed={active === true}
+              onClick={() => void patchFilter({ active: active === true ? null : true })}
+            >
+              Active only
+            </Button>
+            <Select
+              value={event ?? "any"}
+              onValueChange={(value) => void patchFilter({ event: value === "any" ? null : value })}
+            >
+              <SelectTrigger size="sm" className="h-8 w-44" aria-label="Filter by subscribed event">
+                <SelectValue placeholder="All events" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="any">All events</SelectItem>
+                {ALL_EVENTS.map((name) => (
+                  <SelectItem key={name} value={name}>
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {active !== null || event !== null ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8"
+                onClick={() => void patchFilter({ active: null, event: null })}
+              >
+                Clear
+              </Button>
+            ) : null}
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {visibleWebhooks.map((webhook) => (
+              <Card key={webhook.id}>
+                <CardHeader className="pb-2">
+                  <CardTitle className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2 font-mono text-sm">
+                      <Radio aria-hidden="true" className="size-4 text-indigo-500" />
+                      {webhook.publicId}
                     </span>
-                    <Switch
-                      checked={webhook.isActive}
-                      onCheckedChange={() => toggleMutation.mutate(webhook)}
-                      aria-label={`Toggle ${webhook.publicId}`}
-                    />
-                  </span>
-                </CardTitle>
-                <CardDescription className="truncate font-mono text-xs">
-                  {webhook.url}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex flex-wrap gap-1.5">
-                  {webhook.events.map((event) => (
-                    <Badge key={event} variant="secondary" className="font-mono text-[10px]">
-                      {event}
-                    </Badge>
-                  ))}
-                </div>
-                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span>
-                    Last delivered{" "}
-                    {webhook.lastDeliveredAt ? timeAgo(webhook.lastDeliveredAt) : "never"}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 text-xs"
-                    aria-label={`Copy signing secret for ${webhook.publicId}`}
-                    onClick={() => {
-                      void navigator.clipboard
-                        .writeText(webhook.secret)
-                        .then(() => toast.success("Signing secret copied"))
-                        .catch(() => toast.error("Clipboard unavailable"));
-                    }}
-                  >
-                    <Copy aria-hidden="true" className="size-3.5" />
-                    Secret
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-7 text-xs"
-                    disabled={pingMutation.isPending}
-                    onClick={() => pingMutation.mutate(webhook)}
-                  >
-                    Ping
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-7 text-xs text-destructive hover:text-destructive"
-                    disabled={deleteMutation.isPending}
-                    onClick={() => deleteMutation.mutate(webhook)}
-                  >
-                    <Trash2 aria-hidden="true" className="size-3.5" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                    <span className="flex items-center gap-2">
+                      <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Activity aria-hidden="true" className="size-3.5" />
+                        {webhook.deliveriesCount} sent
+                      </span>
+                      <Switch
+                        checked={webhook.isActive}
+                        onCheckedChange={() => toggleMutation.mutate(webhook)}
+                        aria-label={`Toggle ${webhook.publicId}`}
+                      />
+                    </span>
+                  </CardTitle>
+                  <CardDescription className="truncate font-mono text-xs">
+                    {webhook.url}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex flex-wrap gap-1.5">
+                    {webhook.events.map((event) => (
+                      <Badge key={event} variant="secondary" className="font-mono text-[10px]">
+                        {event}
+                      </Badge>
+                    ))}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                    <span>
+                      Last delivered{" "}
+                      {webhook.lastDeliveredAt ? timeAgo(webhook.lastDeliveredAt) : "never"}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs"
+                      aria-label={`Copy signing secret for ${webhook.publicId}`}
+                      onClick={() => {
+                        void navigator.clipboard
+                          .writeText(webhook.secret)
+                          .then(() => toast.success("Signing secret copied"))
+                          .catch(() => toast.error("Clipboard unavailable"));
+                      }}
+                    >
+                      <Copy aria-hidden="true" className="size-3.5" />
+                      Secret
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-xs"
+                      disabled={pingMutation.isPending}
+                      onClick={() => pingMutation.mutate(webhook)}
+                    >
+                      Ping
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 text-xs text-destructive hover:text-destructive"
+                      disabled={deleteMutation.isPending}
+                      onClick={() => deleteMutation.mutate(webhook)}
+                    >
+                      <Trash2 aria-hidden="true" className="size-3.5" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </div>
       )}
 
