@@ -1,6 +1,7 @@
 "use client";
 
 import type { SupportedCurrency } from "@opentrove/client";
+import { useForm } from "@tanstack/react-form";
 /**
  * `/admin/settings` — Platform Governance Rules: the `platform_settings`
  * singleton editor (moderation mode, auto-approve, guards, image limits,
@@ -10,10 +11,12 @@ import { useMutation } from "@tanstack/react-query";
 import { Save } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminMcpConnectCard } from "@/components/admin/mcp-connect-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldContent, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -86,6 +89,30 @@ export function SettingsView() {
       toast.error(error instanceof Error ? error.message : "Save failed"),
   });
 
+  const governanceSchema = z.object({
+    siteName: z.string().trim().min(2, "Site name is too short").max(80),
+    maxImagesPerListing: z
+      .string()
+      .refine((value) => Number(value) >= 1 && Number(value) <= 12, "1-12 images"),
+    listingExpiryDays: z
+      .string()
+      .refine((value) => Number(value) >= 7 && Number(value) <= 365, "7-365 days"),
+  });
+  const governanceForm = useForm({
+    defaultValues: {
+      siteName: draft?.siteName ?? "",
+      maxImagesPerListing: draft?.maxImagesPerListing ?? "8",
+      listingExpiryDays: draft?.listingExpiryDays ?? "30",
+    },
+    validators: { onSubmit: governanceSchema },
+    onSubmit: ({ value }) => {
+      if (!draft) return;
+      const next: SettingsDraft = { ...draft, ...value };
+      setDraft(next);
+      saveMutation.mutate(next);
+    },
+  });
+
   if (isPending || !draft) {
     return (
       <div className="space-y-4">
@@ -127,7 +154,7 @@ export function SettingsView() {
           <Button
             size="sm"
             disabled={saveMutation.isPending}
-            onClick={() => saveMutation.mutate(draft)}
+            onClick={() => void governanceForm.handleSubmit()}
           >
             <Save aria-hidden="true" className="size-4" />
             {saveMutation.isPending ? "Saving…" : "Save Rules"}
@@ -141,37 +168,67 @@ export function SettingsView() {
           <CardDescription>Core platform identity and per-listing constraints.</CardDescription>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div>
-            <Label htmlFor="settings-site-name">Site name</Label>
-            <Input
-              id="settings-site-name"
-              value={draft.siteName}
-              onChange={(event) => setDraft({ ...draft, siteName: event.target.value })}
-              maxLength={80}
-            />
-          </div>
-          <div>
-            <Label htmlFor="settings-max-images">Max images per listing</Label>
-            <Input
-              id="settings-max-images"
-              type="number"
-              min={1}
-              max={12}
-              value={draft.maxImagesPerListing}
-              onChange={(event) => setDraft({ ...draft, maxImagesPerListing: event.target.value })}
-            />
-          </div>
-          <div>
-            <Label htmlFor="settings-expiry">Listing expiry (days)</Label>
-            <Input
-              id="settings-expiry"
-              type="number"
-              min={7}
-              max={365}
-              value={draft.listingExpiryDays}
-              onChange={(event) => setDraft({ ...draft, listingExpiryDays: event.target.value })}
-            />
-          </div>
+          <governanceForm.Field name="siteName">
+            {(field) => (
+              <Field data-invalid={!field.state.meta.isValid || undefined}>
+                <FieldLabel htmlFor="settings-site-name">Site name</FieldLabel>
+                <FieldContent>
+                  <Input
+                    id="settings-site-name"
+                    name={field.name}
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    maxLength={80}
+                    aria-invalid={!field.state.meta.isValid || undefined}
+                  />
+                  <FieldError errors={field.state.meta.errors} />
+                </FieldContent>
+              </Field>
+            )}
+          </governanceForm.Field>
+          <governanceForm.Field name="maxImagesPerListing">
+            {(field) => (
+              <Field data-invalid={!field.state.meta.isValid || undefined}>
+                <FieldLabel htmlFor="settings-max-images">Max images per listing</FieldLabel>
+                <FieldContent>
+                  <Input
+                    id="settings-max-images"
+                    name={field.name}
+                    type="number"
+                    min={1}
+                    max={12}
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    aria-invalid={!field.state.meta.isValid || undefined}
+                  />
+                  <FieldError errors={field.state.meta.errors} />
+                </FieldContent>
+              </Field>
+            )}
+          </governanceForm.Field>
+          <governanceForm.Field name="listingExpiryDays">
+            {(field) => (
+              <Field data-invalid={!field.state.meta.isValid || undefined}>
+                <FieldLabel htmlFor="settings-expiry">Listing expiry (days)</FieldLabel>
+                <FieldContent>
+                  <Input
+                    id="settings-expiry"
+                    name={field.name}
+                    type="number"
+                    min={7}
+                    max={365}
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    aria-invalid={!field.state.meta.isValid || undefined}
+                  />
+                  <FieldError errors={field.state.meta.errors} />
+                </FieldContent>
+              </Field>
+            )}
+          </governanceForm.Field>
         </CardContent>
       </Card>
 

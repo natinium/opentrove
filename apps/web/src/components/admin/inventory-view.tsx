@@ -500,7 +500,7 @@ function ListingSheetBody({
       {listing.images.length > 0 ? (
         <div className="grid grid-cols-2 gap-2">
           {listing.images.slice(0, 4).map((image) => (
-            // biome-ignore lint/a11y/useKeyWithClickEvents: decorative gallery preview
+            // biome-ignore lint/performance/noImgElement: admin sheet thumbnails use remote CDN urls with plain <img>
             <img
               key={`${image.url}-${image.position}`}
               src={image.url}

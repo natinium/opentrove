@@ -7,16 +7,19 @@
  * volume bars), the storefront announcement publisher, and the recent
  * audit feed.
  */
+import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Activity, BadgeCheck, DollarSign, ListChecks, Megaphone, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { ChartCanvas } from "@/components/admin/chart-canvas";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldContent, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -80,19 +83,16 @@ export function BentoOverview() {
 
   const [metric, setMetric] = useState<VelocityMetric>("revenue");
   const [horizon, setHorizon] = useState<VelocityHorizon>(30);
-  const [bannerText, setBannerText] = useState("");
-  const [bannerActive, setBannerActive] = useState(true);
 
   const publishMutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (payload: { text: string; active: boolean }) =>
       api.admin.publishAnnouncement({
-        text: bannerText.trim(),
+        text: payload.text.trim(),
         variant: "nebula",
-        isActive: bannerActive,
+        isActive: payload.active,
       }),
     onSuccess: (result) => {
       toast.success("Storefront banner published");
-      setBannerText("");
       queryClient.invalidateQueries({ queryKey: ["announcements"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "overview"] });
       void result;
@@ -306,30 +306,12 @@ export function BentoOverview() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            <Input
-              value={bannerText}
-              onChange={(event) => setBannerText(event.target.value)}
-              placeholder="e.g. Safepay escrow beta is live in Addis Ababa"
-              aria-label="Announcement text"
-              maxLength={280}
-              className="border-white/20 bg-white/10 text-white placeholder:text-indigo-300/50"
+            <AnnouncementForm
+              isPending={publishMutation.isPending}
+              onSubmit={(value) =>
+                publishMutation.mutate({ text: value.text, active: value.active })
+              }
             />
-            <div className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2">
-              <span className="text-sm text-indigo-100/80">Active immediately</span>
-              <Switch
-                checked={bannerActive}
-                onCheckedChange={setBannerActive}
-                aria-label="Publish as active"
-              />
-            </div>
-            <Button
-              className="w-full"
-              disabled={bannerText.trim().length < 4 || publishMutation.isPending}
-              onClick={() => publishMutation.mutate()}
-            >
-              <Megaphone aria-hidden="true" className="size-4" />
-              {publishMutation.isPending ? "Publishing…" : "Publish"}
-            </Button>
           </CardContent>
         </Card>
       </div>
@@ -369,5 +351,72 @@ export function BentoOverview() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/** Announcement publisher form (TanStack Form v1 + Zod 4 + `<Field>`). */
+function AnnouncementForm({
+  isPending,
+  onSubmit,
+}: Readonly<{
+  isPending: boolean;
+  onSubmit: (value: { text: string; active: boolean }) => void;
+}>) {
+  const announceSchema = z.object({
+    text: z.string().trim().min(4, "Write at least 4 characters").max(280),
+    active: z.boolean(),
+  });
+  const form = useForm({
+    defaultValues: { text: "", active: true },
+    validators: { onSubmit: announceSchema },
+    onSubmit: ({ value }) => onSubmit({ text: value.text.trim(), active: value.active }),
+  });
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+      className="space-y-3"
+    >
+      <form.Field name="text">
+        {(field) => (
+          <Field data-invalid={!field.state.meta.isValid || undefined}>
+            <FieldContent>
+              <Input
+                id="announcement-text"
+                name={field.name}
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(event) => field.handleChange(event.target.value)}
+                placeholder="e.g. Safepay escrow beta is live in Addis Ababa"
+                aria-label="Announcement text"
+                maxLength={280}
+                className="border-white/20 bg-white/10 text-white placeholder:text-indigo-300/50"
+                aria-invalid={!field.state.meta.isValid || undefined}
+              />
+              <FieldError errors={field.state.meta.errors} className="text-rose-200" />
+            </FieldContent>
+          </Field>
+        )}
+      </form.Field>
+      <form.Field name="active">
+        {(field) => (
+          <div className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-2">
+            <span className="text-sm text-indigo-100/80">Active immediately</span>
+            <Switch
+              checked={field.state.value}
+              onCheckedChange={(checked) => field.handleChange(checked === true)}
+              aria-label="Publish as active"
+            />
+          </div>
+        )}
+      </form.Field>
+      <Button className="w-full" type="submit" disabled={isPending}>
+        <Megaphone aria-hidden="true" className="size-4" />
+        {isPending ? "Publishing…" : "Publish"}
+      </Button>
+    </form>
   );
 }

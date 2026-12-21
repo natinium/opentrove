@@ -1,11 +1,13 @@
 "use client";
 
 import type { AdminReportRecord, ReportSeverity, ReportStatus } from "@opentrove/client";
+import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { Ban, ShieldCheck, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 /**
  * `/admin/reports` — Abuse & Safety Reports: the community report inbox
  * with severity badges, the reported listing (linked AD-ID), reporter
@@ -26,6 +28,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { useAdminReports, useInvalidateAdmin } from "@/hooks/api/admin";
 import { api } from "@/lib/api-client";
@@ -44,8 +53,6 @@ export function ReportsView() {
   const [tableState, patch] = useAdminTableState(reportsTableParsers);
   const { status, severity, page } = tableState;
   const [takedown, setTakedown] = useState<AdminReportRecord | null>(null);
-  const [suspendSeller, setSuspendSeller] = useState(false);
-  const [resolutionNote, setResolutionNote] = useState("");
 
   const { data, isPending } = useAdminReports({
     status: status ?? undefined,
@@ -193,11 +200,7 @@ export function ReportsView() {
               size="sm"
               variant="destructive"
               className="h-7 text-xs"
-              onClick={() => {
-                setTakedown(row.original);
-                setSuspendSeller(false);
-                setResolutionNote("");
-              }}
+              onClick={() => setTakedown(row.original)}
             >
               <Ban aria-hidden="true" className="size-3.5" />
               Take Down…
@@ -298,46 +301,101 @@ export function ReportsView() {
               ) : null}
             </DialogDescription>
           </DialogHeader>
-          <span className="flex items-center gap-2 rounded-lg border border-border p-3 text-sm">
-            <Checkbox
-              checked={suspendSeller}
-              onCheckedChange={(checked) => setSuspendSeller(checked === true)}
-              aria-label="Also suspend the seller"
-            />
-            Also suspend the seller (bans the account behind this ad)
-          </span>
-          <Textarea
-            value={resolutionNote}
-            onChange={(event) => setResolutionNote(event.target.value)}
-            placeholder="Resolution note (audit trail, e.g. 'Confirmed off-platform payment scam')"
-            aria-label="Resolution note"
-            rows={3}
-            maxLength={500}
-          />
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setTakedown(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={resolveMutation.isPending}
-              onClick={() => {
-                if (!takedown) return;
+          {takedown ? (
+            <TakeDownForm
+              isPending={resolveMutation.isPending}
+              onSubmit={(value) => {
                 resolveMutation.mutate({
                   report: takedown,
                   result: "resolved",
-                  note: resolutionNote.trim() || undefined,
-                  banSeller: suspendSeller,
+                  note: value.resolutionNote.trim() || undefined,
+                  banSeller: value.suspendSeller,
                 });
                 setTakedown(null);
               }}
-            >
-              <Ban aria-hidden="true" className="size-4" />
-              Take Down Ad
-            </Button>
-          </DialogFooter>
+              onCancel={() => setTakedown(null)}
+            />
+          ) : null}
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+/** Take-down resolution form (TanStack Form v1 + Zod 4 + `<Field>`). */
+function TakeDownForm({
+  isPending,
+  onSubmit,
+  onCancel,
+}: Readonly<{
+  isPending: boolean;
+  onSubmit: (value: { resolutionNote: string; suspendSeller: boolean }) => void;
+  onCancel: () => void;
+}>) {
+  const takedownSchema = z.object({
+    resolutionNote: z.string().trim().max(500),
+    suspendSeller: z.boolean(),
+  });
+  const form = useForm({
+    defaultValues: { resolutionNote: "", suspendSeller: false },
+    validators: { onSubmit: takedownSchema },
+    onSubmit: ({ value }) =>
+      onSubmit({ resolutionNote: value.resolutionNote, suspendSeller: value.suspendSeller }),
+  });
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+      className="space-y-4"
+    >
+      <form.Field name="suspendSeller">
+        {(field) => (
+          <Field orientation="horizontal">
+            <Checkbox
+              checked={field.state.value}
+              onCheckedChange={(checked) => field.handleChange(checked === true)}
+              aria-label="Also suspend the seller"
+            />
+            <FieldLabel className="font-normal text-sm">
+              Also suspend the seller (bans the account behind this ad)
+            </FieldLabel>
+          </Field>
+        )}
+      </form.Field>
+      <form.Field name="resolutionNote">
+        {(field) => (
+          <Field data-invalid={!field.state.meta.isValid || undefined}>
+            <FieldLabel htmlFor="resolution-note">Resolution note</FieldLabel>
+            <FieldContent>
+              <Textarea
+                id="resolution-note"
+                name={field.name}
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(event) => field.handleChange(event.target.value)}
+                placeholder="Audit trail, e.g. 'Confirmed off-platform payment scam'"
+                rows={3}
+                maxLength={500}
+                aria-invalid={!field.state.meta.isValid || undefined}
+              />
+              <FieldDescription>Lands in the moderation audit stream.</FieldDescription>
+              <FieldError errors={field.state.meta.errors} />
+            </FieldContent>
+          </Field>
+        )}
+      </form.Field>
+      <DialogFooter>
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit" variant="destructive" disabled={isPending}>
+          <Ban aria-hidden="true" className="size-4" />
+          Take Down Ad
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }

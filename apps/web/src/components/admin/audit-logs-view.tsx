@@ -1,7 +1,6 @@
 "use client";
 
 import type { AuditLogRecord } from "@opentrove/client";
-import { useState } from "react";
 /**
  * `/admin/audit-logs` — the append-only System Audit Trail: filter by
  * stream (moderation, billing, trust, system, mcp) and search by actor,

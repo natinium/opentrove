@@ -7,10 +7,12 @@
  * HMAC signing secret for subscriber verification.
  */
 import type { WebhookEventName, WebhookRecord } from "@opentrove/client";
+import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { Activity, Copy, Plus, Radio, Trash2, Webhook as WebhookIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,6 +26,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -65,7 +74,8 @@ export function WebhooksView() {
   });
 
   const createMutation = useMutation({
-    mutationFn: () => api.admin.createWebhook({ url: url.trim(), events, isActive: true }),
+    mutationFn: (payload: { url: string; events: WebhookEventName[] }) =>
+      api.admin.createWebhook({ url: payload.url.trim(), events: payload.events, isActive: true }),
     onSuccess: (record) => {
       toast.success(`Webhook ${record.publicId} registered`);
       setCreateOpen(false);
@@ -274,30 +284,92 @@ export function WebhooksView() {
               secret.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
-            <div>
-              <Label htmlFor="webhook-url">Endpoint URL</Label>
+          <RegisterWebhookForm
+            isPending={createMutation.isPending}
+            onSubmit={(value) => {
+              createMutation.mutate({
+                url: value.url,
+                events: value.events as WebhookEventName[],
+              });
+            }}
+            onCancel={() => setCreateOpen(false)}
+          />
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+/** Webhook registration form (TanStack Form v1 + Zod 4 + `<Field>`). */
+function RegisterWebhookForm({
+  isPending,
+  onSubmit,
+  onCancel,
+}: Readonly<{
+  isPending: boolean;
+  onSubmit: (value: { url: string; events: string[] }) => void;
+  onCancel: () => void;
+}>) {
+  const webhookSchema = z.object({
+    url: z
+      .string()
+      .trim()
+      .regex(/^https?:\/\/.+/, "Enter an https:// endpoint URL"),
+    events: z.array(z.string()).min(1, "Subscribe to at least one event"),
+  });
+  const form = useForm({
+    defaultValues: { url: "", events: ["listing.created"] as string[] },
+    validators: { onSubmit: webhookSchema },
+    onSubmit: ({ value }) => onSubmit({ url: value.url.trim(), events: value.events }),
+  });
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+      className="space-y-4"
+    >
+      <form.Field name="url">
+        {(field) => (
+          <Field data-invalid={!field.state.meta.isValid || undefined}>
+            <FieldLabel htmlFor="webhook-url">Endpoint URL</FieldLabel>
+            <FieldContent>
               <Input
                 id="webhook-url"
-                value={url}
-                onChange={(event) => setUrl(event.target.value)}
+                name={field.name}
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(event) => field.handleChange(event.target.value)}
                 placeholder="https://example.com/hooks/opentrove"
                 inputMode="url"
+                aria-invalid={!field.state.meta.isValid || undefined}
               />
-            </div>
-            <fieldset>
-              <legend className="mb-1.5 text-sm font-medium">Subscribed events</legend>
+              <FieldDescription>
+                Deliveries are signed with `X-OpenTrove-Signature` (HMAC-SHA256).
+              </FieldDescription>
+              <FieldError errors={field.state.meta.errors} />
+            </FieldContent>
+          </Field>
+        )}
+      </form.Field>
+      <form.Field name="events">
+        {(field) => (
+          <Field data-invalid={field.state.meta.errors.length > 0 || undefined}>
+            <FieldLabel>Subscribed events</FieldLabel>
+            <FieldContent>
               <div className="grid grid-cols-1 gap-2">
                 {ALL_EVENTS.map((event) => (
                   <span key={event} className="flex items-center gap-2 text-sm">
                     <Checkbox
                       id={`event-${event}`}
-                      checked={events.includes(event)}
+                      checked={field.state.value.includes(event)}
                       onCheckedChange={(checked) =>
-                        setEvents((previous) =>
+                        field.handleChange(
                           checked === true
-                            ? [...previous, event]
-                            : previous.filter((item) => item !== event),
+                            ? [...field.state.value, event]
+                            : field.state.value.filter((item) => item !== event),
                         )
                       }
                       aria-label={event}
@@ -308,25 +380,19 @@ export function WebhooksView() {
                   </span>
                 ))}
               </div>
-            </fieldset>
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setCreateOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={
-                !/^https?:\/\/.+/.test(url.trim()) ||
-                events.length === 0 ||
-                createMutation.isPending
-              }
-              onClick={() => createMutation.mutate()}
-            >
-              Register
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+              <FieldError errors={field.state.meta.errors} />
+            </FieldContent>
+          </Field>
+        )}
+      </form.Field>
+      <DialogFooter>
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={isPending}>
+          Register
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }

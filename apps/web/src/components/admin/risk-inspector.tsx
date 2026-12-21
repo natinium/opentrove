@@ -1,5 +1,6 @@
 "use client";
 
+import { useForm } from "@tanstack/react-form";
 /**
  * Sticky side-by-side Risk Inspector for the moderation queue: full
  * listing content (image, price, description, dynamic specs), the seller
@@ -23,9 +24,17 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -79,7 +88,6 @@ export function RiskInspector({
   const { data: ratesData } = useCurrencyRates();
   const rates = ratesData?.rates;
   const [rejectOpen, setRejectOpen] = useState(false);
-  const [rejectReason, setRejectReason] = useState<string>(REJECT_PRESETS[0] ?? "");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const decide = useDecideModeration();
@@ -278,68 +286,25 @@ export function RiskInspector({
         {/* Actions */}
         <div className="space-y-2">
           {rejectOpen ? (
-            <div className="space-y-2 rounded-xl border border-border p-3">
-              <label
-                htmlFor="reject-reason"
-                className="text-xs font-semibold text-muted-foreground"
-              >
-                Rejection reason (the seller sees this on their profile)
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {REJECT_PRESETS.map((preset) => (
-                  <Button
-                    key={preset}
-                    type="button"
-                    size="sm"
-                    variant={rejectReason === preset ? "default" : "outline"}
-                    className="h-7 text-xs"
-                    onClick={() => setRejectReason(preset)}
-                  >
-                    {preset}
-                  </Button>
-                ))}
-              </div>
-              <Input
-                id="reject-reason"
-                value={rejectReason}
-                onChange={(event) => setRejectReason(event.target.value)}
-                placeholder="Or type a custom reason…"
-                maxLength={500}
-              />
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  disabled={rejectReason.trim().length === 0 || decide.isPending}
-                  onClick={() =>
-                    decide.mutate(
-                      { id: publicId, body: { action: "reject", note: rejectReason.trim() } },
-                      {
-                        onSuccess: () => {
-                          toast.success(`${publicId} rejected`);
-                          setRejectOpen(false);
-                        },
-                        onError: (error: unknown) =>
-                          toast.error(error instanceof Error ? error.message : "Reject failed"),
-                      },
-                    )
-                  }
-                >
-                  <ShieldAlert aria-hidden="true" className="size-4" />
-                  Confirm Reject
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setRejectOpen(false);
-                    setRejectReason(REJECT_PRESETS[0]);
-                  }}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </div>
+            <RejectReasonPanel
+              isPending={decide.isPending}
+              onConfirm={(reason) =>
+                decide.mutate(
+                  { id: publicId, body: { action: "reject", note: reason } },
+                  {
+                    onSuccess: () => {
+                      toast.success(`${publicId} rejected`);
+                      setRejectOpen(false);
+                    },
+                    onError: (error: unknown) =>
+                      toast.error(error instanceof Error ? error.message : "Reject failed"),
+                  },
+                )
+              }
+              onCancel={() => {
+                setRejectOpen(false);
+              }}
+            />
           ) : (
             <div className="grid grid-cols-2 gap-2">
               <Button
@@ -409,5 +374,84 @@ export function RiskInspector({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+/** Inline rejection reason form (TanStack Form v1 + Zod 4 + `<Field>`). */
+function RejectReasonPanel({
+  isPending,
+  onConfirm,
+  onCancel,
+}: Readonly<{
+  isPending: boolean;
+  onConfirm: (reason: string) => void;
+  onCancel: () => void;
+}>) {
+  const rejectSchema = z.object({
+    reason: z.string().trim().min(4, "Give a rejection reason (min 4 chars)").max(500),
+  });
+  const form = useForm({
+    defaultValues: { reason: String(REJECT_PRESETS[0] ?? "") },
+    validators: { onSubmit: rejectSchema },
+    onSubmit: ({ value }) => onConfirm(value.reason.trim()),
+  });
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+      className="space-y-2 rounded-xl border border-border p-3"
+    >
+      <div className="flex flex-wrap gap-1.5">
+        {REJECT_PRESETS.map((preset) => (
+          <Button
+            key={preset}
+            type="button"
+            size="sm"
+            variant={form.state.values.reason === preset ? "default" : "outline"}
+            className="h-7 text-xs"
+            onClick={() => form.setFieldValue("reason", preset)}
+          >
+            {preset}
+          </Button>
+        ))}
+      </div>
+      <form.Field name="reason">
+        {(field) => (
+          <Field data-invalid={!field.state.meta.isValid || undefined}>
+            <FieldLabel htmlFor="reject-reason">
+              Rejection reason (the seller sees this on their profile)
+            </FieldLabel>
+            <FieldContent>
+              <Input
+                id="reject-reason"
+                name={field.name}
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(event) => field.handleChange(event.target.value)}
+                placeholder="Or type a custom reason…"
+                maxLength={500}
+                aria-invalid={!field.state.meta.isValid || undefined}
+              />
+              <FieldDescription>
+                Seller-facing note stored on the moderation decision.
+              </FieldDescription>
+              <FieldError errors={field.state.meta.errors} />
+            </FieldContent>
+          </Field>
+        )}
+      </form.Field>
+      <div className="flex gap-2">
+        <Button size="sm" variant="destructive" disabled={isPending} type="submit">
+          <ShieldAlert aria-hidden="true" className="size-4" />
+          Confirm Reject
+        </Button>
+        <Button size="sm" variant="ghost" type="button" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </form>
   );
 }
