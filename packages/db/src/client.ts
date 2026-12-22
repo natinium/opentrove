@@ -29,9 +29,10 @@ import { type OpenTroveSchema, schema } from "./schema/index";
 
 const useNeonWs = (): boolean => process.env.OT_DB_DRIVER === "neon-ws";
 
-const WS_DIAL_ATTEMPTS = 6;
-const WS_DIAL_BACKOFF_MS = 300;
-const WS_HANDSHAKE_TIMEOUT_MS = 10_000;
+const WS_DIAL_ATTEMPTS = 12;
+const WS_DIAL_BACKOFF_MS = 250;
+const WS_DIAL_BACKOFF_CAP_MS = 2_000;
+const WS_HANDSHAKE_TIMEOUT_MS = 4_000;
 
 /**
  * WebSocket that transparently retries a failed DIAL (before the first
@@ -112,7 +113,10 @@ class RetryingWebSocket extends EventTarget {
       return;
     }
     this.retrying = true;
-    setTimeout(() => this.dial(), WS_DIAL_BACKOFF_MS * this.attempt);
+    setTimeout(
+      () => this.dial(),
+      Math.min(WS_DIAL_BACKOFF_MS * this.attempt, WS_DIAL_BACKOFF_CAP_MS),
+    );
   }
 
   /** Browser-style shim; Neon's worker path only. */

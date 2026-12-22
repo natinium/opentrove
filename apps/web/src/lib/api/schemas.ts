@@ -234,6 +234,8 @@ export const moderationAssignBodySchema = z.object({
 export const banUserBodySchema = z.object({
   banReason: z.string().trim().min(3).max(300),
   banExpiresInDays: z.number().int().min(1).max(365).optional(),
+  /** 9C-7: also pull the member's live (approved) listings offline. */
+  unlistListings: z.boolean().default(false),
 });
 
 /** Admin: set KYC status (`POST /api/v1/admin/users/[id]/kyc`). */

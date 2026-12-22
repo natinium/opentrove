@@ -11,6 +11,7 @@ import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Activity, BadgeCheck, DollarSign, ListChecks, Megaphone, ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -106,6 +107,7 @@ export function BentoOverview() {
     metric === "revenue"
       ? velocity.map((day) => day.revenueCents / 100)
       : velocity.map((day) => day.listings);
+  const router = useRouter();
   const doughnut = overview?.statusBreakdown ?? [];
   const sparkWindow = overview?.velocity.slice(-7) ?? [];
   const sparkLabels = sparkWindow.map((day) => day.date.slice(5));
@@ -285,7 +287,7 @@ export function BentoOverview() {
             ) : (
               <OpsChart
                 kind="doughnut"
-                ariaLabel="Listing status distribution"
+                ariaLabel="Listing status distribution — select a sector to filter the tables"
                 height={260}
                 labels={doughnut.map((row) => row.status)}
                 series={[
@@ -296,6 +298,16 @@ export function BentoOverview() {
                   },
                 ]}
                 sliceColors={doughnut.map((row) => STATUS_COLORS[row.status] ?? "#94A3B8")}
+                onSelect={(index, label) => {
+                  // 9C-7: status sector drilldown — queue statuses go to the
+                  // moderation queue, everything else to the inventory table.
+                  const status = doughnut[index]?.status ?? label;
+                  if (status === "pending" || status === "flagged") {
+                    router.push(`/admin/moderation?status=${status}`);
+                  } else {
+                    router.push(`/admin/listings?status=${status}`);
+                  }
+                }}
               />
             )}
           </CardContent>

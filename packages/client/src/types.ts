@@ -925,6 +925,8 @@ export interface BanUserInput {
   banReason: string;
   /** Optional fixed window; permanent when omitted. */
   banExpiresInDays?: number;
+  /** 9C-7: also pull the member's live (approved) listings offline. */
+  unlistListings?: boolean;
 }
 
 /** Result of `admin.banUser`. */
@@ -932,6 +934,8 @@ export interface AdminBanUserResult {
   user: UserProfileRecord;
   /** `true` when banned, `false` when the call lifted the ban. */
   banned: boolean;
+  /** 9C-7: approved listings pulled offline when `unlistListings` was set. */
+  unlistedCount?: number;
 }
 
 /** Result of `admin.revokeUserSessions`. */

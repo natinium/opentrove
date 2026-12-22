@@ -13,8 +13,8 @@
  * moderators, which Better Auth's default role model does not license).
  */
 import { OpenTroveError } from "@opentrove/core";
-import { getDb, user } from "@opentrove/db";
-import { eq } from "drizzle-orm";
+import { getDb, listings, user } from "@opentrove/db";
+import { and, eq, inArray } from "drizzle-orm";
 import { writeAudit } from "@/lib/api/admin-audit";
 import { ok } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
@@ -122,6 +122,18 @@ export const POST = apiRoute({ auth: "admin" }, async (ctx) => {
     .returning();
   if (!updated) throw new Error("Failed to ban user");
 
+  // 9C-7: optionally pull the member's live (approved) listings offline so
+  // banned sellers cannot keep transacting through already-published posts.
+  let unlistedCount = 0;
+  if (parsed.data.unlistListings === true) {
+    const unlisted = await db
+      .update(listings)
+      .set({ status: "paused", statusChangedAt: new Date(), updatedAt: new Date() })
+      .where(and(eq(listings.userId, target.id), inArray(listings.status, ["approved"])))
+      .returning({ id: listings.id });
+    unlistedCount = unlisted.length;
+  }
+
   await writeAudit(db, {
     stream: "moderation",
     actorId: actor.userId,
@@ -133,7 +145,8 @@ export const POST = apiRoute({ auth: "admin" }, async (ctx) => {
     metadata: {
       banReason: parsed.data.banReason,
       banExpiresInDays: parsed.data.banExpiresInDays ?? null,
+      unlistedCount,
     },
   });
-  return ok({ user: updated, banned: true });
+  return ok({ user: updated, banned: true, unlistedCount });
 });

@@ -55,6 +55,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { useAdminUsers, useInvalidateAdmin } from "@/hooks/api/admin";
 import { useSession } from "@/hooks/use-session";
 import { api } from "@/lib/api-client";
@@ -68,6 +70,7 @@ type UserDialog =
 const banFormSchema = z.object({
   banReason: z.string().trim().min(4, "Give a reason (min 4 chars)").max(500),
   banDays: z.string().trim().max(4),
+  unlistListings: z.boolean(),
 });
 
 const roleFormSchema = z.object({
@@ -150,13 +153,32 @@ export function UsersView() {
   });
 
   const banMutation = useMutation({
-    mutationFn: ({ id, reason, days }: { id: string; reason: string; days?: number }) =>
+    mutationFn: ({
+      id,
+      reason,
+      days,
+      unlist,
+    }: {
+      id: string;
+      reason: string;
+      days?: number;
+      unlist?: boolean;
+    }) =>
       days !== undefined
-        ? api.admin.banUser(id, { banReason: reason, banExpiresInDays: days })
-        : api.admin.banUser(id, { banReason: reason }),
+        ? api.admin.banUser(id, {
+            banReason: reason,
+            banExpiresInDays: days,
+            ...(unlist ? { unlistListings: true } : {}),
+          })
+        : api.admin.banUser(id, {
+            banReason: reason,
+            ...(unlist ? { unlistListings: true } : {}),
+          }),
     onSuccess: (result) => {
       toast.success(
-        result.banned ? `@${result.user.handle} suspended` : `@${result.user.handle} restored`,
+        result.banned
+          ? `@${result.user.handle} suspended${(result.unlistedCount ?? 0) > 0 ? ` — ${result.unlistedCount} listings unlisted` : ""}`
+          : `@${result.user.handle} restored`,
       );
       invalidate([["admin", "users"]]);
       if (activeUserId) void investigation.refetch();
@@ -466,6 +488,7 @@ export function UsersView() {
                   id: dialog.user.id,
                   reason: value.banReason,
                   days: value.banDays ? Number(value.banDays) : undefined,
+                  unlist: value.unlistListings,
                 });
                 setDialog(null);
               }}
@@ -510,13 +533,27 @@ function BanUserForm({
 }: Readonly<{
   user: UserProfileRecord;
   isPending: boolean;
-  onSubmit: (value: { banReason: string; banDays: string }) => void;
+  onSubmit: (value: { banReason: string; banDays: string; unlistListings: boolean }) => void;
   onCancel: () => void;
 }>) {
+  // 9C-7: the dialog shows the ban's blast radius — the member's live
+  // listings — and offers an optional auto-unlist.
+  const investigation = useQuery({
+    queryKey: ["admin", "user-investigation", user.id, "ban-impact"],
+    queryFn: () => api.admin.getUser(user.id),
+    staleTime: 30_000,
+  });
+  const activeListings = investigation.data?.listingsSummary.counts.approved ?? 0;
+
   const form = useForm({
-    defaultValues: { banReason: "", banDays: "" },
+    defaultValues: { banReason: "", banDays: "", unlistListings: false },
     validators: { onSubmit: banFormSchema },
-    onSubmit: ({ value }) => onSubmit({ banReason: value.banReason, banDays: value.banDays }),
+    onSubmit: ({ value }) =>
+      onSubmit({
+        banReason: value.banReason,
+        banDays: value.banDays,
+        unlistListings: value.unlistListings === true,
+      }),
   });
 
   return (
@@ -569,6 +606,33 @@ function BanUserForm({
           </Field>
         )}
       </form.Field>
+      {/* 9C-7 blast radius + optional auto-unlist */}
+      <div className="rounded-xl border border-border p-3" data-testid="ban-impact">
+        {investigation.isPending ? (
+          <Skeleton className="h-4 w-48" />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            <span className="font-semibold text-foreground">
+              {activeListings} active listing
+              {activeListings === 1 ? "" : "s"}
+            </span>{" "}
+            currently live from this member.
+          </p>
+        )}
+        <form.Field name="unlistListings">
+          {(field) => (
+            <span className="mt-2 flex items-center gap-2 text-sm">
+              <Switch
+                checked={field.state.value === true}
+                onCheckedChange={(checked) => field.handleChange(checked === true)}
+                aria-label="Unlist active listings on suspension"
+                disabled={activeListings === 0}
+              />
+              Also unlist their active listings (approved → paused)
+            </span>
+          )}
+        </form.Field>
+      </div>
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
