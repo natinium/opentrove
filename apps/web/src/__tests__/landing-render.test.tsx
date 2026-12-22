@@ -59,8 +59,8 @@ describe("(landing) product landing page", () => {
     render(<LandingSections />);
     expect(screen.getAllByText("0.30 ms").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("94%").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("267").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("39").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("314").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("43").length).toBeGreaterThanOrEqual(1);
   });
 
   it("switches code tabs and exposes copy buttons", async () => {

@@ -84,7 +84,7 @@ curl -s https://opentrove-docs.vercel.app/llms.txt
 
 # OpenTrove — open-source classifieds platform
 # > Docs: /docs/getting-started/quick-start
-# > API:  39 OpenAPI paths (OpenAPI 3.1 at /api/v1/openapi.json)
+# > API:  43 OpenAPI paths (OpenAPI 3.1 at /api/v1/openapi.json)
 # > MCP:  25 tools over Streamable HTTP at /api/mcp
 # …
 

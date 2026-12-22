@@ -79,7 +79,7 @@ export function HeroSection() {
               className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-white/80 transition-colors hover:border-white/40 hover:text-white"
             >
               <BookOpen aria-hidden="true" className="size-3.5" />
-              API Reference · 39 paths
+              API Reference · 43 paths
             </a>
           </nav>
         </div>
