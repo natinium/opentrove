@@ -16,6 +16,7 @@ import {
   adminCreateCategoryBodySchema,
   adminListingsQuerySchema,
   adminReportsQuerySchema,
+  adminSimilarQuerySchema,
   adminTransactionsQuerySchema,
   adminUpdateCategoryBodySchema,
   adminUpdateUserBodySchema,
@@ -476,6 +477,17 @@ const ROUTES: PathSpec[] = [
         tag: "Admin",
         auth: "admin",
         query: { name: "AdminListingsQuery", schema: adminListingsQuerySchema },
+      },
+    },
+  },
+  {
+    path: "/admin/listings/similar",
+    methods: {
+      get: {
+        summary: "Duplicate-detection and price-context report for one listing (pg_trgm)",
+        tag: "Admin",
+        auth: "admin",
+        query: { name: "AdminSimilarQuery", schema: adminSimilarQuerySchema },
       },
     },
   },

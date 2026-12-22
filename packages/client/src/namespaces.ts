@@ -53,6 +53,7 @@ import type {
   KycStatus,
   ListingDetail,
   ListingSearchItem,
+  ListingSimilarityReport,
   LocationItem,
   MeProfile,
   MessageRecord,
@@ -466,6 +467,12 @@ export interface AdminNamespace {
    */
   listings(params?: AdminListingsParams): Promise<AdminListingsResult | string>;
 
+  /** Duplicate-detection and price-context report for one listing
+   * (`GET /api/v1/admin/listings/similar`): top pg_trgm matches with
+   * same-seller flags and seller audit counts, plus the category median
+   * price delta. */
+  listingSimilarity(id: string, params?: { threshold?: number }): Promise<ListingSimilarityReport>;
+
   /** Opens the moderation work queue (`GET /api/v1/admin/moderation`). */
   moderationQueue(): Promise<ModerationQueueResult>;
 
@@ -621,6 +628,20 @@ export function createAdminNamespace(transport: Transport): AdminNamespace {
 
     async moderationQueue(): Promise<ModerationQueueResult> {
       const { data } = await transport.request<ModerationQueueResult>("GET", "/admin/moderation");
+      return data;
+    },
+
+    async listingSimilarity(
+      id: string,
+      params?: { threshold?: number },
+    ): Promise<ListingSimilarityReport> {
+      const { data } = await transport.request<ListingSimilarityReport>(
+        "GET",
+        "/admin/listings/similar",
+        {
+          query: { id, threshold: params?.threshold },
+        },
+      );
       return data;
     },
 

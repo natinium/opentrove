@@ -157,3 +157,13 @@ export function useBulkModeration() {
     onSuccess: () => invalidate([[ADMIN_OVERVIEW_KEY], ["admin", "moderation"]]),
   });
 }
+
+/** Duplicate-cluster + price-context insights for the Risk Inspector (9C-4). */
+export function useListingSimilarity(publicId: string | null) {
+  return useQuery({
+    queryKey: ["admin", "listing-similarity", publicId],
+    queryFn: () => api.admin.listingSimilarity(publicId as string),
+    enabled: Boolean(publicId),
+    staleTime: 30_000,
+  });
+}

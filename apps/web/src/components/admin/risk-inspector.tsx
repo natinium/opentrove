@@ -1,11 +1,14 @@
 "use client";
 
+import type { ListingSimilarityReport, SimilarListingMatch } from "@opentrove/client";
 import { useForm } from "@tanstack/react-form";
 /**
  * Sticky side-by-side Risk Inspector for the moderation queue: full
  * listing content (image, price, description, dynamic specs), the seller
  * trust card, the trust-engine score with reasons, the duplicate-title
- * similarity warning (linked to the matching listing), and every action
+ * similarity warning (linked to the matching listing), the live
+ * duplicate-cluster report (9C-4: pg_trgm matches, price vs category
+ * median, seller audit counts, one-click Mark Duplicate), and every action
  * (approve / reject-with-reason / spotlight / delete) — all audited and
  * webhook-fanned server-side.
  */
@@ -77,11 +80,19 @@ export function RiskInspector({
   publicId,
   riskScore,
   riskReasons,
+  insights,
+  insightsPending,
+  onMarkDuplicate,
   onClose,
 }: Readonly<{
   publicId: string;
   riskScore: number;
   riskReasons: string[];
+  /** Live 9C-4 report: duplicate cluster + category median price context. */
+  insights?: ListingSimilarityReport | null;
+  insightsPending?: boolean;
+  /** Prefills the queue's mark-duplicate dialog with a canonical AD-####. */
+  onMarkDuplicate?: (canonicalId: string) => void;
   onClose: () => void;
 }>) {
   const { currency } = usePreferences();
@@ -160,10 +171,14 @@ export function RiskInspector({
 
             <div>
               <h3 className="font-display leading-tight font-bold">{detail.title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {formatPrice(detail.priceCents, currency, rates)}
-                {detail.isNegotiable ? " · OBO" : ""} · {detail.category.name}
-              </p>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+                <span>{formatPrice(detail.priceCents, currency, rates)}</span>
+                {detail.isNegotiable ? <span>· OBO</span> : null}
+                <span>· {detail.category.name}</span>
+                {insights?.priceContext ? (
+                  <PriceVsMedianBadge priceContext={insights.priceContext} />
+                ) : null}
+              </div>
             </div>
 
             {/* Seller trust card */}
@@ -255,6 +270,13 @@ export function RiskInspector({
                 {detail.description || "—"}
               </p>
             </div>
+
+            {/* Duplicate cluster (9C-4) */}
+            <DuplicateClusterSection
+              insights={insights}
+              pending={Boolean(insightsPending)}
+              onMarkDuplicate={onMarkDuplicate}
+            />
 
             {/* Dynamic specs */}
             {Object.keys(detail.attributes).length > 0 ? (
@@ -453,5 +475,129 @@ function RejectReasonPanel({
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Price-vs-category-median badge (9C-4): above/below/at with the delta %. */
+export function PriceVsMedianBadge({
+  priceContext,
+}: Readonly<{ priceContext: NonNullable<ListingSimilarityReport["priceContext"]> }>) {
+  const { deltaPct, direction, categoryMedianCents } = priceContext;
+  const absDelta = Math.abs(deltaPct);
+  const label = direction === "at" ? "at median" : `${absDelta}% ${direction} median`;
+  const tone =
+    absDelta >= 50
+      ? "border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-400"
+      : absDelta >= 20
+        ? "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+        : "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400";
+  return (
+    <Badge
+      variant="outline"
+      className={cn("h-5 px-1.5 text-[10px] tabular-nums", tone)}
+      title={`Category median: ${categoryMedianCents} cents`}
+    >
+      {label}
+    </Badge>
+  );
+}
+
+/** Live duplicate-cluster report (9C-4): pg_trgm matches + 1-click action. */
+function DuplicateClusterSection({
+  insights,
+  pending,
+  onMarkDuplicate,
+}: Readonly<{
+  insights: ListingSimilarityReport | null | undefined;
+  pending: boolean;
+  onMarkDuplicate?: (canonicalId: string) => void;
+}>) {
+  if (pending) {
+    return (
+      <div className="space-y-1.5">
+        <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          Duplicate cluster
+        </p>
+        <Skeleton className="h-12 w-full" />
+      </div>
+    );
+  }
+  if (!insights || insights.matches.length === 0) {
+    return (
+      <div>
+        <p className="mb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          Duplicate cluster
+        </p>
+        <p className="rounded-lg border border-dashed border-border p-2 text-xs text-muted-foreground">
+          No similar titles above the {Math.round((insights?.threshold ?? 0.55) * 100)}% trigram
+          bar.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div data-testid="duplicate-cluster">
+      <div className="mb-1 flex items-center justify-between">
+        <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          Duplicate cluster
+        </p>
+        <Badge variant="outline" className="h-5 px-1.5 text-[10px] tabular-nums">
+          {insights.clusterSize} match{insights.clusterSize === 1 ? "" : "es"}
+        </Badge>
+      </div>
+      <ul className="space-y-1.5">
+        {insights.matches.map((match) => (
+          <DuplicateClusterRow key={match.id} match={match} onMarkDuplicate={onMarkDuplicate} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function DuplicateClusterRow({
+  match,
+  onMarkDuplicate,
+}: Readonly<{
+  match: SimilarListingMatch;
+  onMarkDuplicate?: (canonicalId: string) => void;
+}>) {
+  const tone =
+    match.sameSeller || match.similarity >= 85
+      ? "border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-400"
+      : "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400";
+  return (
+    <li className="flex items-center justify-between gap-2 rounded-lg border border-border p-2">
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge
+            variant="outline"
+            className={cn("h-5 px-1.5 text-[10px] font-bold tabular-nums", tone)}
+          >
+            {match.similarity}%
+          </Badge>
+          <span className="truncate text-sm" title={match.title}>
+            {match.title}
+          </span>
+        </div>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          <span className="font-mono">{match.publicId}</span> · {match.status}
+          {match.sameSeller ? " · same seller" : ""}
+          {match.sellerHandle ? ` · @${match.sellerHandle}` : ""}
+          {match.sellerAuditCount > 0 ? ` · ${match.sellerAuditCount} audit events` : ""}
+        </p>
+      </div>
+      {onMarkDuplicate ? (
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-7 shrink-0"
+          aria-label={`Mark this listing as duplicate of ${match.publicId}`}
+          onClick={() => onMarkDuplicate(match.publicId)}
+        >
+          <Copy aria-hidden="true" className="size-3.5" />
+          Mark dup
+        </Button>
+      ) : null}
+    </li>
   );
 }

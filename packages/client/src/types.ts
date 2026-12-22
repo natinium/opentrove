@@ -607,6 +607,50 @@ export interface AdminListingsFacets {
   location: Record<string, number>;
 }
 
+/** One similar-listing row of the duplicate-detection report. */
+export interface SimilarListingMatch {
+  id: string;
+  publicId: string;
+  title: string;
+  priceCents: number;
+  status: string;
+  createdAt: string;
+  /** pg_trgm `similarity()` 0–100 (rounded int) vs the inspected title. */
+  similarity: number;
+  /** True when posted by the SAME seller as the inspected listing. */
+  sameSeller: boolean;
+  sellerHandle: string | null;
+  sellerKycStatus: string | null;
+  /** Lifetime audit-trail rows for the match's seller. */
+  sellerAuditCount: number;
+}
+
+/** Category median price context for the inspected listing. */
+export interface ListingPriceContext {
+  categoryMedianCents: number;
+  /** Inspected price vs the median, in percent (rounded). */
+  deltaPct: number;
+  direction: "above" | "below" | "at";
+}
+
+/** Report for `GET /api/v1/admin/listings/similar` (9C-4). */
+export interface ListingSimilarityReport {
+  listing: {
+    id: string;
+    publicId: string;
+    title: string;
+    priceCents: number;
+    status: string;
+    createdAt: string;
+    sellerHandle: string | null;
+  };
+  priceContext: ListingPriceContext | null;
+  /** Top matches (similarity >= threshold, self excluded), strongest first. */
+  matches: SimilarListingMatch[];
+  clusterSize: number;
+  threshold: number;
+}
+
 export interface AdminListingsResult {
   items: AdminListingSummary[];
   /** Live facet counts for the table's faceted pickers (optional). */

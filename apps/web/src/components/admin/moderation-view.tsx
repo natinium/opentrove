@@ -49,7 +49,12 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useAdminListings, useBulkModeration, useDecideModeration } from "@/hooks/api/admin";
+import {
+  useAdminListings,
+  useBulkModeration,
+  useDecideModeration,
+  useListingSimilarity,
+} from "@/hooks/api/admin";
 import { useCurrencyRates } from "@/hooks/api/catalog";
 import { usePreferences } from "@/hooks/use-preferences";
 import { api } from "@/lib/api-client";
@@ -104,6 +109,10 @@ export function ModerationView() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkRejectOpen, setBulkRejectOpen] = useState(false);
   const [duplicateOpen, setDuplicateOpen] = useState(false);
+  const [duplicatePreset, setDuplicatePreset] = useState("");
+
+  // 9C-4: duplicate cluster + price context for the inspected listing.
+  const similarityQuery = useListingSimilarity(selectedId);
 
   const { data, isPending } = useAdminListings({
     q: q || undefined,
@@ -516,6 +525,12 @@ export function ModerationView() {
             publicId={selectedId}
             riskScore={items.find((row) => row.publicId === selectedId)?.riskScore ?? 0}
             riskReasons={items.find((row) => row.publicId === selectedId)?.riskReasons ?? []}
+            insights={similarityQuery.data ?? null}
+            insightsPending={similarityQuery.isPending}
+            onMarkDuplicate={(canonicalId) => {
+              setDuplicatePreset(canonicalId);
+              setDuplicateOpen(true);
+            }}
             onClose={() => setSelectedId(null)}
           />
         ) : null}
@@ -567,6 +582,7 @@ export function ModerationView() {
           </DialogHeader>
           <DuplicateForm
             isPending={decide.isPending}
+            presetCanonicalId={duplicatePreset}
             onSubmit={(value) => {
               if (focused) {
                 runDecision(focused, "reject", `Duplicate of ${value.canonicalId.toUpperCase()}`);
@@ -665,15 +681,18 @@ export function RejectReasonForm({
 /** Mark-duplicate form (canonical AD-#### -> "Duplicate of AD-####"). */
 function DuplicateForm({
   isPending,
+  presetCanonicalId,
   onSubmit,
   onCancel,
 }: Readonly<{
   isPending: boolean;
+  /** 9C-4: prefilled canonical id from the duplicate-cluster report. */
+  presetCanonicalId?: string;
   onSubmit: (value: { canonicalId: string }) => void;
   onCancel: () => void;
 }>) {
   const form = useForm({
-    defaultValues: { canonicalId: "" },
+    defaultValues: { canonicalId: presetCanonicalId ?? "" },
     validators: { onSubmit: duplicateFormSchema },
     onSubmit: ({ value }) => onSubmit({ canonicalId: value.canonicalId }),
   });

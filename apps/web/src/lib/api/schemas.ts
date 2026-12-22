@@ -298,6 +298,14 @@ export const adminListingsQuerySchema = z.object({
   format: z.enum(["json", "csv"]).default("json"),
 });
 
+/** Admin: query for `GET /api/v1/admin/listings/similar`. */
+export const adminSimilarQuerySchema = z.object({
+  /** Listing uuid, `AD-####` public id, or slug. */
+  id: z.string().trim().min(1).max(120),
+  /** pg_trgm similarity floor (0.1–1); defaults to the 0.55 dup bar. */
+  threshold: z.coerce.number().min(0.1).max(1).default(0.55),
+});
+
 /** Admin: query for `GET /api/v1/admin/users`. */
 export const adminUsersQuerySchema = z.object({
   q: z.string().trim().min(1).max(120).optional(),

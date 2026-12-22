@@ -24,12 +24,14 @@ describe("OpenAPI artifact parity (apps/docs)", () => {
     expect(artifact).toEqual(live);
   });
 
-  it("is a complete OpenAPI 3.1 document with all 40 paths", () => {
+  it("is a complete OpenAPI 3.1 document with all 41 paths", () => {
     expect(artifact.openapi).toBe("3.1.0");
     const paths = Object.keys((artifact.paths ?? {}) as Record<string, unknown>);
-    expect(paths.length).toBe(40);
+    expect(paths.length).toBe(41);
     expect(paths).toContain("/api/v1/health");
     expect(paths).toContain("/api/v1/listings");
+    // 9C-4 duplicate-detection report.
+    expect(paths).toContain("/api/v1/admin/listings/similar");
     // Phase 5 admin safeguard endpoints stay documented.
     expect(paths).toContain("/api/v1/admin/users/{id}/revoke-sessions");
     expect(paths).toContain("/api/v1/admin/users/{id}/sessions/{sessionId}");
@@ -46,6 +48,8 @@ describe("OpenAPI artifact parity (apps/docs)", () => {
     };
     expect(decide?.properties?.action?.enum).toContain("unfeature");
     expect(decide?.properties?.action?.enum).toContain("feature");
+    // 9C-4: the similar-listings query schema is registered.
+    expect(schemas.AdminSimilarQuery).toBeTruthy();
   });
 
   it("serializes deterministically (2-space, trailing newline)", () => {

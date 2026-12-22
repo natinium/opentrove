@@ -316,6 +316,55 @@ describe("@opentrove/client SDK", () => {
     expect(init?.method).toBe("POST");
   });
 
+  it("fetches the duplicate-detection report from /admin/listings/similar", async () => {
+    const report = {
+      listing: {
+        id: "l_1",
+        publicId: "AD-4821",
+        title: "MacBook Pro M4 Max",
+        priceCents: 189000,
+        status: "flagged",
+        createdAt: "2026-12-20T09:00:00.000Z",
+        sellerHandle: "elena",
+      },
+      priceContext: { categoryMedianCents: 150000, deltaPct: 26, direction: "above" },
+      matches: [
+        {
+          id: "l_2",
+          publicId: "AD-4808",
+          title: "Macbook Pro M4 Max",
+          priceCents: 190000,
+          status: "pending",
+          createdAt: "2026-12-21T09:00:00.000Z",
+          similarity: 96,
+          sameSeller: false,
+          sellerHandle: "dawit",
+          sellerKycStatus: "unverified",
+          sellerAuditCount: 2,
+        },
+      ],
+      clusterSize: 1,
+      threshold: 0.55,
+    };
+    const fetchMock = fetchOk({ data: report });
+    const client = createOpenTroveClient({ baseUrl: BASE_URL, fetch: fetchMock });
+
+    const result = await client.admin.listingSimilarity("AD-4821", { threshold: 0.7 });
+    expect(result).toEqual(report);
+    expect(result.clusterSize).toBe(1);
+    expect(result.matches[0]?.sameSeller).toBe(false);
+
+    const url = new URL(String(fetchMock.mock.calls[0]?.[0]));
+    expect(url.pathname).toBe("/api/v1/admin/listings/similar");
+    expect(url.searchParams.get("id")).toBe("AD-4821");
+    expect(url.searchParams.get("threshold")).toBe("0.7");
+    const [input, init] = fetchMock.mock.calls[0] ?? [];
+    expect(String(input)).toBe(
+      `${BASE_URL}/api/v1/admin/listings/similar?id=AD-4821&threshold=0.7`,
+    );
+    expect(init?.method).toBe("GET");
+  });
+
   it("forwards plugin calls to /api/v1/plugins/{pluginId}{path}", async () => {
     const fetchMock = fetchOk({ data: { packages: [] } });
     const client = createOpenTroveClient({ baseUrl: BASE_URL, fetch: fetchMock });
