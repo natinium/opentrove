@@ -91,6 +91,8 @@ Compute, Neon production branch), measured after the launch cutover:
 | Endpoint                                        | Status |    p50 |    p95 | Payload |
 | ----------------------------------------------- | ------ | -----: | -----: | ------: |
 | `GET /` (storefront SSR)                        | 200    |  12 ms |  26 ms |   36 KB |
+| `GET /explore` (feed, Phase 9A)                 | 200    |  10 ms |  20 ms |   41 KB |
+| `GET /admin` (session, ops shell)               | 200    | 657 ms | 753 ms |  102 KB |
 | `GET /api/v1/health` (DB round trip)            | 200    | 256 ms | 278 ms |   154 B |
 | `GET /api/v1/listings?q=Makbook` (fuzzy search) | 200    | 257 ms | 269 ms |  1.2 KB |
 | `GET /api/v1/openapi.json`                      | 200    |  11 ms |  16 ms |   64 KB |
@@ -109,8 +111,17 @@ edge range. For reference, the pre-cutover preview run measured the same
 endpoints within noise of these numbers (dev-branch DB).
 
 Live artifact counts harvested during the same run: OpenAPI **3.1.0** with
-**39 paths**, MCP **25 tools** (12 user + 11 admin + 2 plugin) and **5
-resources**, `pg_trgm` extension present, DB healthy.
+**43 paths** (Phase 9C added the webhook delivery ledger, retry, similar
+listings, assignment, and attribute-impact endpoints), MCP **25 tools** (12
+user + 11 admin + 2 plugin) and **5 resources**, `pg_trgm` extension
+present, DB healthy.
+
+> Phase 9C refresh (2026-12-22): the table above keeps the 2026-12-19
+> production measurements; the `/explore`, `/admin (session)` rows and the
+> 43-path count come from the post-9C preview run
+> (`opentrove-web-git-dev-natinium.vercel.app`, 25 iterations, admin demo
+> session) — `/explore` answers from the edge in ~10 ms and the ops shell
+> renders in ~660 ms on a cold serverless invocation.
 
 ## 4 · Web vitals (headless Chromium)
 
@@ -121,6 +132,7 @@ Official `web-vitals` metrics injected per load, 3 samples per page,
 | -------------- | ------------------ | ------------------ | -------: | ------------------ |
 | Storefront `/` | 112 / 144 / 368 ms | 288 / 384 / 584 ms | 23-28 ms | no shifts observed |
 | Docs `/docs`   | 216 / 244 / 452 ms | 216 / 244 / 452 ms | 23-26 ms | no shifts observed |
+| Feed `/explore` (9C preview) | 136 / 152 / 160 ms | 328 / 348 / 372 ms | 22-30 ms | no shifts observed |
 
 All samples sit comfortably inside the "good" thresholds (FCP < 1.8 s,
 LCP < 2.5 s, CLS < 0.1); the slowest sample of each set is a cold-start
@@ -130,18 +142,24 @@ sample.
 
 | Metric                                       | Value                                                               |
 | -------------------------------------------- | ------------------------------------------------------------------- |
-| Web client JS chunks (`.next/static/chunks`) | **2.5 MB** across 50 files (+236 KB media in 15 files)              |
-| Docs client JS chunks                        | 4.1 MB across 285 files                                             |
-| Web route inventory                          | 74 routes — 15 static, 56 dynamic serverless, 3 partial-prerendered |
-| Automated tests                              | 234 Vitest suites + 33 Playwright E2E journeys                      |
-| OpenAPI surface                              | 39 paths / 32 schemas (OpenAPI 3.1)                                 |
+| Web client JS chunks (`.next/static/chunks`) | **2.47 MB** across 59 files                                         |
+| Docs client JS chunks                        | 3.6 MB across 287 files                                             |
+| Web route inventory                          | 26 page routes + 57 API routes (Next 16 app router)                 |
+| Automated tests                              | 275 Vitest cases (44 files) + 39 Playwright E2E journeys             |
+| OpenAPI surface                              | 43 paths / 35 schemas (OpenAPI 3.1)                                 |
 | MCP surface                                  | 25 tools / 5 resources, Streamable HTTP + stdio transports          |
-| Docs corpus                                  | 11 MDX guides + 52 generated OpenAPI operation pages                |
+| Docs corpus                                  | 11 MDX guides + 57 generated OpenAPI operation pages                |
 
-> Build-output rows refreshed 2026-12-21 after the Phase 9A landing/route
-> split (new landing client islands, 2 new routes, 32 new Vitest suites,
-> 11 new E2E journeys). Latency and vitals rows above remain the
-> 2026-12-19 production measurements.
+> Build-output rows refreshed 2026-12-22 after Phase 9C (built on Next
+> 16.5.1 Turbopack with zero DB access — dynamic pages stayed dynamic).
+> **Chart migration diff:** `chart.js` + `react-chartjs-2` are GONE from
+> the dependency tree and **zero chart.js references remain in the client
+> chunks** (grep-verified against the build); `@tanstack/charts@1.5.1`
+> (d3-shape based, SVG-only) replaced them while the web client payload
+> stayed flat — 2.5 MB / 50 files after Phase 9A → 2.47 MB / 59 files
+> after 9C even though the ops plane gained four admin pages, the
+> delivery-ledger surfaces, and four new API endpoints. Latency and
+> vitals rows above remain the 2026-12-19 production measurements.
 
 ## Reproduce
 

@@ -219,7 +219,8 @@ Pulled straight from [BENCHMARKS.md](BENCHMARKS.md) (all measured
 | Serverless endpoints  | storefront `/` **11 ms** p50; fuzzy search API **257 ms** p50 (2 DB hops); MCP `tools/list` **299 ms** p50                  |
 | AI endpoints          | `/llms.txt` **11 ms** p50; `/llms-full.txt` (7.3 MB corpus) **96 ms** p50                                                   |
 | Web vitals            | storefront FCP **≈150 ms**, LCP **≈360 ms**; docs FCP/LCP **≈420 ms**; CLS 0                                                |
-| Quality gates         | 202 Vitest + 22 Playwright E2E journeys, all green; lint + typecheck + build clean                                          |
+| Quality gates         | 275 Vitest cases + 39 Playwright E2E journeys, all green; lint + typecheck + build clean                                    |
+| Phase 9C ops plane    | TanStack charts everywhere (zero Chart.js), webhook delivery ledger + 1-click retry, pg_trgm duplicate clusters, SLA aging + assignment, attribute-impact guard — **43 paths** / 35 schemas, `/explore` **10 ms** p50 |
 
 ## 7 · What I'd build next
 

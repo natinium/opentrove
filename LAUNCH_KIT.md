@@ -38,7 +38,7 @@ OpenTrove is a Next.js 16 + Neon Postgres monorepo (MIT) with:
   tools (user/admin/plugin) over Streamable HTTP or stdio, plus agent skills.
 - An ops control plane with moderation queues, risk inspector, audit logs,
   webhooks, and a visual category-schema builder.
-- Docs portal with an interactive OpenAPI reference (39 paths) and
+- Docs portal with an interactive OpenAPI reference (43 paths) and
   /llms.txt for AI ingestion.
 
 Everything is measured, not benchmarked-theater — the harness and commands

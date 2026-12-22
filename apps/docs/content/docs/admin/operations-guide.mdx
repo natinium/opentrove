@@ -49,6 +49,20 @@ transaction. Every decision fires the plugin hooks
 (`beforeModerationDecision` / `afterModerationDecision`) and writes an audit
 entry.
 
+### Assignment and SLA (9C)
+
+`POST /api/v1/admin/moderation/{id}/assign` assigns a listing to an
+admin/moderator (`assigneeId: null` unassigns) — audited on the moderation
+stream. The queue carries an `assignee` facet (`all` / `me` / `unassigned`),
+an SLA aging column (15m amber / 1h orange / 24h rose) measured from the
+`status_changed_at` clock, and the shell pill reports the **median decision
+time** over the trailing 14 days. The Risk Inspector adds Assign-to-Me /
+Unassign plus the assignment timeline, and its duplicate-cluster section
+(`GET /api/v1/admin/listings/similar?id=…`) lists pg_trgm matches with
+same-seller flags, seller audit counts, and the category median price delta —
+one click prefills the `D` mark-duplicate dialog with the canonical
+`AD-####`.
+
 ## Dynamic category builder
 
 Categories carry an `attributeSchema` — a declarative list of attribute
@@ -57,7 +71,12 @@ validation + JSON Schema). The visual builder lets admins define fields per
 category (types, options, required flags) without code; listings in that
 category then validate against it end to end — wizard, REST API, and MCP
 `create_listing` all enforce the same schema. Duplicate keys throw a
-`VALIDATION_ERROR` by design.
+`VALIDATION_ERROR` by design. The builder runs on a TanStack Form
+`mode="array"` editor with Zod v4 submit validation; removing or renaming a
+key that stored listings already use first hits
+`GET /api/v1/admin/categories/{id}/impact?key=…` and shows the
+"**N active listings** currently store this attribute" confirm, so the
+data-loss blast radius is visible before the edit lands.
 
 ## Users, KYC, bans, sessions
 
@@ -66,7 +85,10 @@ category then validate against it end to end — wizard, REST API, and MCP
 - **KYC** — `POST /api/v1/admin/users/{id}/kyc` verifies or revokes the badge
   (verified sellers unlock [auto-approval](/docs/architecture/trust-engine)).
 - **Ban** — `POST /api/v1/admin/users/{id}/ban` (empty body lifts the ban);
-  banned actors are rejected at the actor-resolution layer.
+  banned actors are rejected at the actor-resolution layer. Pass
+  `unlistListings: true` to also pull the member's live (approved) listings
+  offline (`approved → paused`) — the dialog shows how many active listings
+  the suspension hits and the count rides the response + audit row.
 - **Session revocation** — `POST /api/v1/admin/users/{id}/revoke-sessions`
   revokes every Better Auth session of a user (invalidating derived bearer
   cookies), with a direct-deletion fallback so the outcome is authoritative
@@ -90,6 +112,16 @@ export function verifyWebhook(secret: string, body: string, header: string): boo
 
 `POST /api/v1/admin/webhooks/{id}/ping` sends a signed test delivery so you
 can validate the receiving side from the UI.
+
+### Delivery ledger (9C)
+
+Every signed delivery lands in the `webhook_deliveries` ledger
+(`GET /api/v1/admin/webhooks/{id}/deliveries`): event, attempt, status code,
+latency, the ≤4 KB request payload and ≤2 KB response/error snapshot, plus a
+success-rate summary. `POST /api/v1/admin/webhooks/{id}/deliveries/{deliveryId}/retry`
+re-signs the stored payload with the CURRENT secret and records a new
+`attempt + 1` row — safe replay after rotating a leaked secret. A retention
+cron prunes rows older than 30 days.
 
 ## Audit logs
 

@@ -123,6 +123,13 @@ async function main() {
     };
     const endpoints = [
       { label: "web GET /", url: `${WEB_URL}/`, init: undefined },
+      // 9C-8: storefront feed + authenticated ops plane coverage.
+      { label: "web GET /explore", url: `${WEB_URL}/explore`, init: undefined },
+      {
+        label: "web GET /admin (session)",
+        url: `${WEB_URL}/admin`,
+        init: cookie ? { headers: { Cookie: cookie } } : undefined,
+      },
       { label: "web GET /api/v1/health", url: `${WEB_URL}/api/v1/health`, init: undefined },
       {
         label: "web GET /api/v1/listings?q=Makbook",
