@@ -212,14 +212,14 @@ human reads the docs portal.
 Pulled straight from [BENCHMARKS.md](BENCHMARKS.md) (all measured
 2026-12-19):
 
-| Area                  | Headline numbers                                                                                                            |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Search at 1k listings | exact FTS **0.30 ms** server-side P50 (0.39 P95); typo fuzzy **6.15 ms** P50; JSONB attribute + keyset page **0.20 ms** P50 |
-| Trust engine          | **precision 1.000 · recall 0.880 · F1 0.936** on 50 adversarial/legit cases; 0 false positives                              |
-| Serverless endpoints  | storefront `/` **11 ms** p50; fuzzy search API **257 ms** p50 (2 DB hops); MCP `tools/list` **299 ms** p50                  |
-| AI endpoints          | `/llms.txt` **11 ms** p50; `/llms-full.txt` (7.3 MB corpus) **96 ms** p50                                                   |
-| Web vitals            | storefront FCP **≈150 ms**, LCP **≈360 ms**; docs FCP/LCP **≈420 ms**; CLS 0                                                |
-| Quality gates         | 275 Vitest cases + 39 Playwright E2E journeys, all green; lint + typecheck + build clean                                    |
+| Area                  | Headline numbers                                                                                                                                                                                                      |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Search at 1k listings | exact FTS **0.30 ms** server-side P50 (0.39 P95); typo fuzzy **6.15 ms** P50; JSONB attribute + keyset page **0.20 ms** P50                                                                                           |
+| Trust engine          | **precision 1.000 · recall 0.880 · F1 0.936** on 50 adversarial/legit cases; 0 false positives                                                                                                                        |
+| Serverless endpoints  | storefront `/` **11 ms** p50; fuzzy search API **257 ms** p50 (2 DB hops); MCP `tools/list` **299 ms** p50                                                                                                            |
+| AI endpoints          | `/llms.txt` **11 ms** p50; `/llms-full.txt` (7.3 MB corpus) **96 ms** p50                                                                                                                                             |
+| Web vitals            | storefront FCP **≈150 ms**, LCP **≈360 ms**; docs FCP/LCP **≈420 ms**; CLS 0                                                                                                                                          |
+| Quality gates         | 275 Vitest cases + 39 Playwright E2E journeys, all green; lint + typecheck + build clean                                                                                                                              |
 | Phase 9C ops plane    | TanStack charts everywhere (zero Chart.js), webhook delivery ledger + 1-click retry, pg_trgm duplicate clusters, SLA aging + assignment, attribute-impact guard — **43 paths** / 35 schemas, `/explore` **10 ms** p50 |
 
 ## 7 · What I'd build next

@@ -128,10 +128,10 @@ present, DB healthy.
 Official `web-vitals` metrics injected per load, 3 samples per page,
 1366x900 viewport, `networkidle` + 1.5 s settle, against **production**:
 
-| Page           | FCP (3 samples)    | LCP (3 samples)    |     TTFB | CLS                |
-| -------------- | ------------------ | ------------------ | -------: | ------------------ |
-| Storefront `/` | 112 / 144 / 368 ms | 288 / 384 / 584 ms | 23-28 ms | no shifts observed |
-| Docs `/docs`   | 216 / 244 / 452 ms | 216 / 244 / 452 ms | 23-26 ms | no shifts observed |
+| Page                         | FCP (3 samples)    | LCP (3 samples)    |     TTFB | CLS                |
+| ---------------------------- | ------------------ | ------------------ | -------: | ------------------ |
+| Storefront `/`               | 112 / 144 / 368 ms | 288 / 384 / 584 ms | 23-28 ms | no shifts observed |
+| Docs `/docs`                 | 216 / 244 / 452 ms | 216 / 244 / 452 ms | 23-26 ms | no shifts observed |
 | Feed `/explore` (9C preview) | 136 / 152 / 160 ms | 328 / 348 / 372 ms | 22-30 ms | no shifts observed |
 
 All samples sit comfortably inside the "good" thresholds (FCP < 1.8 s,
@@ -140,15 +140,15 @@ sample.
 
 ## 5 · Build output & project size
 
-| Metric                                       | Value                                                               |
-| -------------------------------------------- | ------------------------------------------------------------------- |
-| Web client JS chunks (`.next/static/chunks`) | **2.47 MB** across 59 files                                         |
-| Docs client JS chunks                        | 3.6 MB across 287 files                                             |
-| Web route inventory                          | 26 page routes + 57 API routes (Next 16 app router)                 |
-| Automated tests                              | 275 Vitest cases (44 files) + 39 Playwright E2E journeys             |
-| OpenAPI surface                              | 43 paths / 35 schemas (OpenAPI 3.1)                                 |
-| MCP surface                                  | 25 tools / 5 resources, Streamable HTTP + stdio transports          |
-| Docs corpus                                  | 11 MDX guides + 57 generated OpenAPI operation pages                |
+| Metric                                       | Value                                                      |
+| -------------------------------------------- | ---------------------------------------------------------- |
+| Web client JS chunks (`.next/static/chunks`) | **2.47 MB** across 59 files                                |
+| Docs client JS chunks                        | 3.6 MB across 287 files                                    |
+| Web route inventory                          | 26 page routes + 57 API routes (Next 16 app router)        |
+| Automated tests                              | 275 Vitest cases (44 files) + 39 Playwright E2E journeys   |
+| OpenAPI surface                              | 43 paths / 35 schemas (OpenAPI 3.1)                        |
+| MCP surface                                  | 25 tools / 5 resources, Streamable HTTP + stdio transports |
+| Docs corpus                                  | 11 MDX guides + 57 generated OpenAPI operation pages       |
 
 > Build-output rows refreshed 2026-12-22 after Phase 9C (built on Next
 > 16.5.1 Turbopack with zero DB access — dynamic pages stayed dynamic).
