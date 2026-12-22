@@ -11,10 +11,13 @@ import type { AdminCategoryRecord } from "@opentrove/client";
 import type { CategoryAttributeDef } from "@opentrove/db";
 import { useMutation } from "@tanstack/react-query";
 import { Boxes, Pencil, Plus, Tags } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
-import { CategorySchemaBuilder } from "@/components/admin/category-schema-builder";
+import {
+  CategorySchemaBuilder,
+  type SchemaBuilderHandle,
+} from "@/components/admin/category-schema-builder";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,6 +48,8 @@ interface CategoryDraft {
   featuredFee: string;
   isActive: boolean;
   attributeSchema: CategoryAttributeDef[];
+  /** 9C-6: the persisted schema — keys listed here trigger the impact guard. */
+  savedAttributeSchema: CategoryAttributeDef[];
 }
 
 const EMPTY_DRAFT: CategoryDraft = {
@@ -57,12 +62,14 @@ const EMPTY_DRAFT: CategoryDraft = {
   featuredFee: "900",
   isActive: true,
   attributeSchema: [],
+  savedAttributeSchema: [],
 };
 
 export function CategoriesView() {
   const { data, isPending } = useAdminCategories();
   const invalidate = useInvalidateAdmin();
   const [draft, setDraft] = useState<CategoryDraft | null>(null);
+  const builderRef = useRef<SchemaBuilderHandle>(null);
 
   const saveMutation = useMutation({
     mutationFn: async (input: CategoryDraft) => {
@@ -124,6 +131,7 @@ export function CategoriesView() {
       featuredFee: (category.featuredFeeCents / 100).toFixed(2),
       isActive: category.isActive,
       attributeSchema: [...category.attributeSchema],
+      savedAttributeSchema: [...category.attributeSchema],
     });
   };
 
@@ -314,8 +322,12 @@ export function CategoriesView() {
                   Dynamic attribute schema
                 </p>
                 <CategorySchemaBuilder
+                  key={draft.id ?? "new"}
+                  ref={builderRef}
                   value={draft.attributeSchema}
                   onChange={(defs) => setDraft({ ...draft, attributeSchema: defs })}
+                  savedSchema={draft.savedAttributeSchema}
+                  categoryId={draft.id}
                 />
               </div>
             </div>
@@ -331,7 +343,13 @@ export function CategoriesView() {
                 (!draft.id && draft.slug.trim().length < 2) ||
                 saveMutation.isPending
               }
-              onClick={() => draft && saveMutation.mutate(draft)}
+              onClick={async () => {
+                if (!draft) return;
+                // 9C-6: the schema array re-validates (Zod v4) before save;
+                // null means the builder reported errors — stay open.
+                const defs = (await builderRef.current?.submit()) ?? draft.attributeSchema;
+                saveMutation.mutate({ ...draft, attributeSchema: defs });
+              }}
             >
               {draft?.id ? "Save changes" : "Create category"}
             </Button>

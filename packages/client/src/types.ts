@@ -668,6 +668,17 @@ export interface AdminListingsResult {
   pageSize?: number;
 }
 
+/** Attribute-impact report for `GET /api/v1/admin/categories/{id}/impact` (9C-6). */
+export interface CategoryAttributeImpact {
+  categoryId: string;
+  categorySlug: string;
+  key: string;
+  /** Listings in the category storing the key under `attributes` (any status). */
+  total: number;
+  /** Subset with a renderable status (approved/sold/pending/flagged). */
+  active: number;
+}
+
 /** Result of `admin.assignModeration` (9C-5). */
 export interface ModerationAssignResult {
   listing: {

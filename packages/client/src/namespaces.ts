@@ -39,6 +39,7 @@ import type {
   BanUserInput,
   BoostListingResult,
   BoostTier,
+  CategoryAttributeImpact,
   CategoryItem,
   ConversationItem,
   ConversationMessagesParams,
@@ -535,6 +536,11 @@ export interface AdminNamespace {
   /** Patches a category (`PATCH /api/v1/admin/categories/{id}`). */
   updateCategory(id: string, patch: UpdateCategoryInput): Promise<AdminCategoryResult>;
 
+  /** Attribute-impact report for the schema builder guard (`GET
+   * /api/v1/admin/categories/{id}/impact`): listings storing `key` under
+   * the dynamic `attributes` jsonb, total and renderable-active. */
+  categoryImpact(id: string, key: string): Promise<CategoryAttributeImpact>;
+
   /** Lists community reports (`GET /api/v1/admin/reports`). */
   reports(params?: AdminReportsParams): Promise<AdminReportsResult>;
 
@@ -669,6 +675,15 @@ export function createAdminNamespace(transport: Transport): AdminNamespace {
         "POST",
         "/admin/moderation/bulk",
         { body: { decisions } },
+      );
+      return data;
+    },
+
+    async categoryImpact(id: string, key: string): Promise<CategoryAttributeImpact> {
+      const { data } = await transport.request<CategoryAttributeImpact>(
+        "GET",
+        `/admin/categories/${segment(id)}/impact`,
+        { query: { key } },
       );
       return data;
     },

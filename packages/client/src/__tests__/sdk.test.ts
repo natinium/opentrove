@@ -365,6 +365,26 @@ describe("@opentrove/client SDK", () => {
     expect(init?.method).toBe("GET");
   });
 
+  it("fetches the attribute-impact report from /admin/categories/{id}/impact", async () => {
+    const impact = {
+      categoryId: "c_1",
+      categorySlug: "electronics",
+      key: "battery_health",
+      total: 5,
+      active: 2,
+    };
+    const fetchMock = fetchOk({ data: impact });
+    const client = createOpenTroveClient({ baseUrl: BASE_URL, fetch: fetchMock });
+
+    const result = await client.admin.categoryImpact("c_1", "battery_health");
+    expect(result.active).toBe(2);
+    expect(result.total).toBe(5);
+
+    const [input, init] = fetchMock.mock.calls[0] ?? [];
+    expect(String(input)).toBe(`${BASE_URL}/api/v1/admin/categories/c_1/impact?key=battery_health`);
+    expect(init?.method).toBe("GET");
+  });
+
   it("posts assignments to the moderation assign path", async () => {
     const assignResult = {
       listing: {

@@ -24,16 +24,18 @@ describe("OpenAPI artifact parity (apps/docs)", () => {
     expect(artifact).toEqual(live);
   });
 
-  it("is a complete OpenAPI 3.1 document with all 42 paths", () => {
+  it("is a complete OpenAPI 3.1 document with all 43 paths", () => {
     expect(artifact.openapi).toBe("3.1.0");
     const paths = Object.keys((artifact.paths ?? {}) as Record<string, unknown>);
-    expect(paths.length).toBe(42);
+    expect(paths.length).toBe(43);
     expect(paths).toContain("/api/v1/health");
     expect(paths).toContain("/api/v1/listings");
     // 9C-4 duplicate-detection report.
     expect(paths).toContain("/api/v1/admin/listings/similar");
     // 9C-5 assignment endpoint.
     expect(paths).toContain("/api/v1/admin/moderation/{id}/assign");
+    // 9C-6 attribute-impact report.
+    expect(paths).toContain("/api/v1/admin/categories/{id}/impact");
     // Phase 5 admin safeguard endpoints stay documented.
     expect(paths).toContain("/api/v1/admin/users/{id}/revoke-sessions");
     expect(paths).toContain("/api/v1/admin/users/{id}/sessions/{sessionId}");
@@ -54,6 +56,8 @@ describe("OpenAPI artifact parity (apps/docs)", () => {
     expect(schemas.AdminSimilarQuery).toBeTruthy();
     // 9C-5: the assignment body schema is registered.
     expect(schemas.ModerationAssignBody).toBeTruthy();
+    // 9C-6: the impact query schema is registered.
+    expect(schemas.CategoryImpactQuery).toBeTruthy();
   });
 
   it("serializes deterministically (2-space, trailing newline)", () => {

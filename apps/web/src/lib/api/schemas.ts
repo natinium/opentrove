@@ -416,11 +416,6 @@ export const assignModerationBodySchema = z.object({
   assigneeId: z.string().min(1).nullable(),
 });
 
-/** Admin: query for `GET /api/v1/admin/listings/similar`. */
-export const similarListingsQuerySchema = z.object({
-  id: z.string().trim().min(4).max(40),
-});
-
 /** Admin: query for `GET /api/v1/admin/categories/{id}/impact`. */
 export const categoryImpactQuerySchema = z.object({
   key: z

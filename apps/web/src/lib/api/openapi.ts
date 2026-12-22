@@ -24,6 +24,7 @@ import {
   announcementBodySchema,
   banUserBodySchema,
   boostListingBodySchema,
+  categoryImpactQuerySchema,
   createListingBodySchema,
   favoriteBodySchema,
   kycStatusBodySchema,
@@ -633,6 +634,18 @@ const ROUTES: PathSpec[] = [
         tag: "Admin",
         auth: "admin",
         body: { name: "AdminUpdateCategoryBody", schema: adminUpdateCategoryBodySchema },
+        extraParams: [pathParameter("id", "Category uuid")],
+      },
+    },
+  },
+  {
+    path: "/admin/categories/{id}/impact",
+    methods: {
+      get: {
+        summary: "Attribute-impact report: listings storing ?key= under attributes",
+        tag: "Admin",
+        auth: "admin",
+        query: { name: "CategoryImpactQuery", schema: categoryImpactQuerySchema },
         extraParams: [pathParameter("id", "Category uuid")],
       },
     },

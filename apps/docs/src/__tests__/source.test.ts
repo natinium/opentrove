@@ -53,11 +53,11 @@ describe("apps/docs source", () => {
     }
   });
 
-  it("mounts all 56 generated OpenAPI reference pages", () => {
+  it("mounts all 57 generated OpenAPI reference pages", () => {
     const pages = loadPagesWithNodeLoader();
     const apiPages = pages.filter((page) => page.url.startsWith("/docs/api-reference/"));
 
-    expect(apiPages.length).toBe(56);
+    expect(apiPages.length).toBe(57);
     expect(apiPages.some((page) => page.url.includes("/admin-users-id-revoke-sessions-post"))).toBe(
       true,
     );

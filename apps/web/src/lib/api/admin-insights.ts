@@ -4,8 +4,8 @@
  * the data behind the Risk Inspector's duplicate-cluster section.
  */
 import { OpenTroveError } from "@opentrove/core";
-import { getDb } from "@opentrove/db";
-import { sql } from "drizzle-orm";
+import { categories, getDb } from "@opentrove/db";
+import { eq, sql } from "drizzle-orm";
 import { requireListing } from "@/lib/api/listings";
 
 /** Duplicate-similarity floor for the /similar endpoint (pg_trgm 0–1). */
@@ -167,5 +167,51 @@ export async function listingSimilarityReport(
     matches,
     clusterSize: matches.length,
     threshold,
+  };
+}
+
+/** 9C-6 attribute-impact report for the schema builder guard dialog. */
+export interface CategoryAttributeImpact {
+  categoryId: string;
+  categorySlug: string;
+  key: string;
+  /** Listings in the category storing the key under `attributes` (any status). */
+  total: number;
+  /** Subset with a renderable status (approved/sold/pending/flagged). */
+  active: number;
+}
+
+/**
+ * Counts how many listings of a category store `key` under the dynamic
+ * `attributes` jsonb (`attributes ? $key`). Powers the schema builder's
+ * "N active listings currently store this attribute" confirmation before a
+ * rename or delete, so editors see the data-loss blast radius up front.
+ */
+export async function categoryAttributeImpact(
+  categoryId: string,
+  key: string,
+): Promise<CategoryAttributeImpact> {
+  const [category] = await getDb()
+    .select({ id: categories.id, slug: categories.slug })
+    .from(categories)
+    .where(eq(categories.id, categoryId))
+    .limit(1);
+  if (!category) {
+    throw OpenTroveError.notFound(`Category ${categoryId} not found`);
+  }
+  const result = await getDb().execute<{ total: number; active: number }>(sql`
+    select count(*)::int as total,
+           (count(*) filter (where status in ('approved', 'sold', 'pending', 'flagged')))::int as active
+    from listings
+    where category_id = ${category.id}
+      and attributes ? ${key}
+  `);
+  const row = result.rows[0];
+  return {
+    categoryId: category.id,
+    categorySlug: category.slug,
+    key,
+    total: Number(row?.total ?? 0),
+    active: Number(row?.active ?? 0),
   };
 }
