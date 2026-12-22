@@ -21,7 +21,13 @@
 
 import type { PlatformSettingsContext } from "@opentrove/core";
 import { decideModeration, type HookRunners, OpenTroveError } from "@opentrove/core";
-import { type Listing, listings, type OpenTroveDatabase, platformSettings } from "@opentrove/db";
+import {
+  type Listing,
+  listings,
+  type OpenTroveDatabase,
+  platformSettings,
+  user,
+} from "@opentrove/db";
 import { eq } from "drizzle-orm";
 import { writeAudit } from "@/lib/api/admin-audit";
 import { requireListing } from "@/lib/api/listings";
@@ -190,4 +196,88 @@ export function decisionError(error: unknown): string {
     return error.message.replace(/^\[[A-Z_]+\]\s*/, "");
   }
   return "Decision failed";
+}
+
+/** Outcome of the 9C-5 assign/unassign endpoint. */
+export interface ModerationAssignResult {
+  listing: {
+    id: string;
+    publicId: string;
+    status: string;
+    statusChangedAt: string;
+    assignedToUserId: string | null;
+  };
+  assignee: { id: string; handle: string } | null;
+  action: "assigned" | "unassigned";
+}
+
+/**
+ * Assigns (or unassigns) one listing to an admin/moderator. Audited on the
+ * moderation stream so the inspector's assignment timeline and the SLA
+ * columns reflect real staff activity. Unassignment (`assigneeId: null`)
+ * clears the column without touching the SLA clock.
+ */
+export async function assignModeration(
+  db: OpenTroveDatabase,
+  actor: { userId: string; handle: string },
+  listingIdOrPublicIdOrSlug: string,
+  assigneeId: string | null,
+): Promise<ModerationAssignResult> {
+  const listing = await requireListing(listingIdOrPublicIdOrSlug);
+
+  let assignee: { id: string; handle: string } | null = null;
+  if (assigneeId !== null) {
+    const [target] = await db
+      .select({ id: user.id, handle: user.handle, role: user.role })
+      .from(user)
+      .where(eq(user.id, assigneeId))
+      .limit(1);
+    if (!target) {
+      throw OpenTroveError.notFound(`Assignee ${assigneeId} not found`);
+    }
+    if (target.role !== "admin" && target.role !== "moderator") {
+      throw OpenTroveError.validation("Assignee must be an admin or moderator");
+    }
+    assignee = { id: target.id, handle: target.handle };
+  }
+
+  const [updated] = await db
+    .update(listings)
+    .set({ assignedToUserId: assignee?.id ?? null, updatedAt: new Date() })
+    .where(eq(listings.id, listing.id))
+    .returning({
+      id: listings.id,
+      publicId: listings.publicId,
+      status: listings.status,
+      statusChangedAt: listings.statusChangedAt,
+      assignedToUserId: listings.assignedToUserId,
+    });
+  if (!updated) {
+    throw OpenTroveError.notFound(`Listing ${listing.publicId} not found`);
+  }
+
+  await writeAudit(db, {
+    stream: "moderation",
+    actorId: actor.userId,
+    actorLabel: actor.handle,
+    action: assignee ? "moderation.assigned" : "moderation.unassigned",
+    summary: assignee
+      ? `Listing ${listing.publicId} assigned to @${assignee.handle}`
+      : `Listing ${listing.publicId} unassigned`,
+    targetType: "listing",
+    targetId: listing.publicId,
+    metadata: { assigneeId: assignee?.id ?? null, assigneeHandle: assignee?.handle ?? null },
+  });
+
+  return {
+    listing: {
+      id: updated.id,
+      publicId: updated.publicId,
+      status: updated.status,
+      statusChangedAt: updated.statusChangedAt.toISOString(),
+      assignedToUserId: updated.assignedToUserId,
+    },
+    assignee,
+    action: assignee ? "assigned" : "unassigned",
+  };
 }

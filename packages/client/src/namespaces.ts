@@ -57,6 +57,7 @@ import type {
   LocationItem,
   MeProfile,
   MessageRecord,
+  ModerationAssignResult,
   ModerationBatchItem,
   ModerationBatchResult,
   ModerationDecision,
@@ -489,6 +490,11 @@ export interface AdminNamespace {
    */
   bulkModeration(decisions: ModerationBatchItem[]): Promise<ModerationBatchResult>;
 
+  /** Assigns (or with `assigneeId: null` unassigns) a listing to an
+   * admin/moderator (`POST /api/v1/admin/moderation/{id}/assign`); audited
+   * on the moderation stream. */
+  assignModeration(id: string, assigneeId: string | null): Promise<ModerationAssignResult>;
+
   /** Lists platform users (`GET /api/v1/admin/users`). */
   users(params?: AdminUsersParams): Promise<AdminUsersResult>;
 
@@ -584,6 +590,7 @@ function adminListingsQuery(params: AdminListingsParams | undefined): Record<str
     location: params?.location,
     minRisk: params?.minRisk,
     maxRisk: params?.maxRisk,
+    assignee: params?.assignee,
     sortBy: params?.sortBy,
     sortDir: params?.sortDir,
     page: params?.page,
@@ -662,6 +669,15 @@ export function createAdminNamespace(transport: Transport): AdminNamespace {
         "POST",
         "/admin/moderation/bulk",
         { body: { decisions } },
+      );
+      return data;
+    },
+
+    async assignModeration(id: string, assigneeId: string | null): Promise<ModerationAssignResult> {
+      const { data } = await transport.request<ModerationAssignResult>(
+        "POST",
+        `/admin/moderation/${segment(id)}/assign`,
+        { body: { assigneeId } },
       );
       return data;
     },

@@ -146,6 +146,11 @@ export function BentoOverview() {
                 Avg age {overview?.moderationSla.avgAgeHours ?? 0}h · oldest{" "}
                 {overview?.moderationSla.oldestAgeHours ?? 0}h
               </p>
+              {(overview?.moderationSla.pendingOver24h ?? 0) > 0 ? (
+                <p className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                  {overview?.moderationSla.pendingOver24h} waiting over 24h — SLA breach
+                </p>
+              ) : null}
               <OpsChart
                 kind="sparkline"
                 ariaLabel="Daily new listing inflow, trailing seven days"

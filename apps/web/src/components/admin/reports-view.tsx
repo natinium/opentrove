@@ -17,6 +17,7 @@ import { z } from "zod";
 import type { AdminTableColumnDef } from "@/components/admin/admin-data-table";
 import { AdminDataTable } from "@/components/admin/admin-data-table";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import { AgingBadge } from "@/components/admin/aging-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -186,7 +187,11 @@ export function ReportsView() {
       accessorKey: "createdAt",
       header: "Filed",
       cell: ({ row }) => (
-        <span className="text-xs text-muted-foreground">{timeAgo(row.original.createdAt)}</span>
+        <div className="flex flex-col gap-1">
+          <span className="text-xs text-muted-foreground">{timeAgo(row.original.createdAt)}</span>
+          {/* 9C-5 SLA aging: reports inherit the same wait-time tiers. */}
+          <AgingBadge since={row.original.createdAt} className="w-fit" />
+        </div>
       ),
     },
     {

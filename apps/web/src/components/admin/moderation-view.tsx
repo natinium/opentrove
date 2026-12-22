@@ -28,6 +28,7 @@ import { z } from "zod";
  */
 import { AdminDataTable, type AdminTableColumnDef } from "@/components/admin/admin-data-table";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import { AgingBadge } from "@/components/admin/aging-badge";
 import { isTypingTarget } from "@/components/admin/keyboard-shortcuts-dialog";
 import { REJECT_PRESETS, RiskInspector, riskBadgeClass } from "@/components/admin/risk-inspector";
 import { SavedViewsBar } from "@/components/admin/saved-views-bar";
@@ -100,7 +101,7 @@ function refocusRow(rowId: string | null) {
 
 export function ModerationView() {
   const [tableState, patch] = useAdminTableState(moderationTableParsers);
-  const { q, status, minRisk, maxRisk, page } = tableState;
+  const { q, status, minRisk, maxRisk, assignee, page } = tableState;
   const { currency } = usePreferences();
   const { data: ratesData } = useCurrencyRates();
   const rates = ratesData?.rates;
@@ -119,6 +120,7 @@ export function ModerationView() {
     status: status && status !== "all" ? (status as ListingStatus) : undefined,
     minRisk: minRisk ?? undefined,
     maxRisk: maxRisk ?? undefined,
+    assignee: assignee ?? "all",
     sortBy: "riskScore",
     sortDir: "asc",
     page,
@@ -356,6 +358,25 @@ export function ModerationView() {
       ),
     },
     {
+      id: "sla",
+      header: "SLA",
+      cell: ({ row }) => (
+        <AgingBadge since={row.original.statusChangedAt ?? row.original.createdAt} />
+      ),
+    },
+    {
+      id: "assignee",
+      header: "Assignee",
+      cell: ({ row }) =>
+        row.original.assigneeHandle ? (
+          <Badge variant="outline" className="max-w-28 truncate text-[10px]">
+            @{row.original.assigneeHandle}
+          </Badge>
+        ) : (
+          <span className="text-xs text-muted-foreground">—</span>
+        ),
+    },
+    {
       id: "inspect",
       header: "",
       enableHiding: false,
@@ -501,6 +522,21 @@ export function ModerationView() {
               onChange: (value) =>
                 void patch({ minRisk: value ? Number(value) : null, page: null }),
             },
+            {
+              id: "assignee",
+              label: "Assignee",
+              value: assignee ?? "all",
+              options: [
+                { label: "Everyone", value: "all" },
+                { label: "Assigned to me", value: "me" },
+                { label: "Unassigned", value: "unassigned" },
+              ],
+              onChange: (value) =>
+                void patch({
+                  assignee: (value as "all" | "me" | "unassigned" | null) ?? null,
+                  page: null,
+                }),
+            },
           ]}
           onReset={() => {
             void patch({ q: null, status: null, minRisk: null, maxRisk: null, page: null });
@@ -531,6 +567,12 @@ export function ModerationView() {
               setDuplicatePreset(canonicalId);
               setDuplicateOpen(true);
             }}
+            assigneeHandle={
+              items.find((row) => row.publicId === selectedId)?.assigneeHandle ?? null
+            }
+            assignedToUserId={
+              items.find((row) => row.publicId === selectedId)?.assignedToUserId ?? null
+            }
             onClose={() => setSelectedId(null)}
           />
         ) : null}

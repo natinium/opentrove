@@ -28,6 +28,7 @@ import {
   favoriteBodySchema,
   kycStatusBodySchema,
   LISTING_CONDITIONS,
+  moderationAssignBodySchema,
   moderationBatchBodySchema,
   moderationDecisionBodySchema,
   reportListingBodySchema,
@@ -509,6 +510,18 @@ const ROUTES: PathSpec[] = [
         tag: "Admin",
         auth: "admin",
         body: { name: "ModerationDecisionBody", schema: moderationDecisionBodySchema },
+        extraParams: [pathParameter("id", "Listing uuid, public id, or slug")],
+      },
+    },
+  },
+  {
+    path: "/admin/moderation/{id}/assign",
+    methods: {
+      post: {
+        summary: "Assign the listing to an admin/moderator (null assigneeId unassigns)",
+        tag: "Admin",
+        auth: "admin",
+        body: { name: "ModerationAssignBody", schema: moderationAssignBodySchema },
         extraParams: [pathParameter("id", "Listing uuid, public id, or slug")],
       },
     },

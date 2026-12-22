@@ -167,3 +167,29 @@ export function useListingSimilarity(publicId: string | null) {
     staleTime: 30_000,
   });
 }
+
+/** Assign/unassign a listing to an admin/moderator (9C-5). */
+export function useModerationAssign() {
+  const invalidate = useInvalidateAdmin();
+  return useMutation({
+    mutationFn: ({ id, assigneeId }: { id: string; assigneeId: string | null }) =>
+      api.admin.assignModeration(id, assigneeId),
+    onSuccess: () => invalidate([[ADMIN_OVERVIEW_KEY], ["admin", "moderation"]]),
+  });
+}
+
+/** Moderation-stream audit rows for the inspector's assignment timeline. */
+export function useAssignmentTimeline(publicId: string | null) {
+  return useQuery({
+    queryKey: ["admin", "assignment-timeline", publicId],
+    queryFn: () =>
+      api.admin.auditLogs({ stream: "moderation", q: publicId as string, pageSize: 20 }),
+    enabled: Boolean(publicId),
+    placeholderData: keepPreviousData,
+    staleTime: 15_000,
+    select: (data) =>
+      data.items.filter((row) =>
+        ["moderation.assigned", "moderation.unassigned"].includes(row.action),
+      ),
+  });
+}

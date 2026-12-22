@@ -562,6 +562,9 @@ export interface AdminListingsParams {
   /** Inclusive risk-score window (0-100). */
   minRisk?: number;
   maxRisk?: number;
+  /** 9C-5 assignment facet: `all` (default), `me` (the calling admin), or
+   * `unassigned`. */
+  assignee?: "all" | "me" | "unassigned";
   sortBy?: "createdAt" | "riskScore" | "priceCents" | "viewsCount";
   sortDir?: "asc" | "desc";
   /** 1-based page number (server default 1). */
@@ -597,9 +600,13 @@ export interface AdminListingSummary {
   sellerHandle?: string | null;
   sellerKyc?: KycStatus | null;
   sellerTrust?: number | null;
+  /** SLA clock: when the listing entered its current status (9C-1). */
+  statusChangedAt?: string;
+  /** 9C-5 assignment: current moderator id + handle (null = unassigned). */
+  assignedToUserId?: string | null;
+  assigneeHandle?: string | null;
 }
 
-/** JSON result of `admin.listings` (envelope meta carries total/page/pageSize). */
 /** SQL facet counts (each excludes its own filter). */
 export interface AdminListingsFacets {
   status: Record<string, number>;
@@ -659,6 +666,19 @@ export interface AdminListingsResult {
   total?: number;
   page?: number;
   pageSize?: number;
+}
+
+/** Result of `admin.assignModeration` (9C-5). */
+export interface ModerationAssignResult {
+  listing: {
+    id: string;
+    publicId: string;
+    status: string;
+    statusChangedAt: string;
+    assignedToUserId: string | null;
+  };
+  assignee: { id: string; handle: string } | null;
+  action: "assigned" | "unassigned";
 }
 
 /**

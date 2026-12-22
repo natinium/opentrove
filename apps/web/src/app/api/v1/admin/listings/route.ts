@@ -7,7 +7,8 @@
  * a `text/csv` attachment. Categories and locations are joined for names.
  */
 import { categories, getDb, listings, locations, user } from "@opentrove/db";
-import { and, asc, desc, eq, gte, ilike, lte, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, isNull, lte, or, type SQL, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { NextResponse } from "next/server";
 import { ok } from "@/lib/api/response";
 import { apiRoute } from "@/lib/api/route";
@@ -37,6 +38,7 @@ function csvCell(value: string | number | null | undefined): string {
 export const GET = apiRoute({ auth: "admin", query: adminListingsQuerySchema }, async (ctx) => {
   const query = ctx.query;
   const db = getDb();
+  const assigneeUser = alias(user, "assignee_user");
 
   // Named filter map so each facet can exclude its own filter cleanly.
   const filterMap: Record<string, SQL | undefined> = {
@@ -45,6 +47,7 @@ export const GET = apiRoute({ auth: "admin", query: adminListingsQuerySchema }, 
     category: undefined,
     location: undefined,
     risk: undefined,
+    assignee: undefined,
   };
   if (query.q) {
     const needle = `%${query.q}%`;
@@ -71,6 +74,13 @@ export const GET = apiRoute({ auth: "admin", query: adminListingsQuerySchema }, 
           ) as SQL)
         : filterMap.risk;
   }
+  if (query.assignee && query.assignee !== "all") {
+    // 9C-5 assignment facet: `me` resolves to the calling admin/moderator.
+    filterMap.assignee =
+      query.assignee === "me"
+        ? (eq(listings.assignedToUserId, ctx.actor?.userId ?? "") as SQL)
+        : (isNull(listings.assignedToUserId) as SQL);
+  }
   const activeFilters = Object.values(filterMap).filter((value) => value !== undefined) as SQL[];
   const where = activeFilters.length > 0 ? and(...activeFilters) : undefined;
   /** `where` minus one facet's own filter (for that facet's live counts). */
@@ -92,6 +102,10 @@ export const GET = apiRoute({ auth: "admin", query: adminListingsQuerySchema }, 
     featuredTier: listings.featuredTier,
     views: listings.viewsCount,
     createdAt: listings.createdAt,
+    /** SLA clock (9C-1): set when the listing entered its current status. */
+    statusChangedAt: listings.statusChangedAt,
+    assignedToUserId: listings.assignedToUserId,
+    assigneeHandle: assigneeUser.handle,
     sellerHandle: user.handle,
     sellerKyc: user.kycStatus,
     sellerTrust: user.trustScore,
@@ -119,6 +133,7 @@ export const GET = apiRoute({ auth: "admin", query: adminListingsQuerySchema }, 
     .innerJoin(categories, eq(listings.categoryId, categories.id))
     .leftJoin(locations, eq(listings.locationId, locations.id))
     .leftJoin(user, eq(listings.userId, user.id))
+    .leftJoin(assigneeUser, eq(listings.assignedToUserId, assigneeUser.id))
     .where(where)
     .orderBy(direction, desc(listings.publicId))
     .limit(query.pageSize)

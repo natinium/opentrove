@@ -22,6 +22,8 @@ import {
   Sparkles,
   Star,
   Trash2,
+  UserPlus,
+  UserX,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -41,9 +43,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useDecideModeration } from "@/hooks/api/admin";
+import { useAssignmentTimeline, useDecideModeration, useModerationAssign } from "@/hooks/api/admin";
 import { useCurrencyRates } from "@/hooks/api/catalog";
 import { usePreferences } from "@/hooks/use-preferences";
+import { useSession } from "@/hooks/use-session";
 import { api } from "@/lib/api-client";
 import { formatPrice, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -83,6 +86,8 @@ export function RiskInspector({
   insights,
   insightsPending,
   onMarkDuplicate,
+  assigneeHandle,
+  assignedToUserId,
   onClose,
 }: Readonly<{
   publicId: string;
@@ -93,6 +98,9 @@ export function RiskInspector({
   insightsPending?: boolean;
   /** Prefills the queue's mark-duplicate dialog with a canonical AD-####. */
   onMarkDuplicate?: (canonicalId: string) => void;
+  /** 9C-5 assignment state for the current row. */
+  assigneeHandle?: string | null;
+  assignedToUserId?: string | null;
   onClose: () => void;
 }>) {
   const { currency } = usePreferences();
@@ -100,8 +108,11 @@ export function RiskInspector({
   const rates = ratesData?.rates;
   const [rejectOpen, setRejectOpen] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const { user: me } = useSession();
 
   const decide = useDecideModeration();
+  const assign = useModerationAssign();
+  const timeline = useAssignmentTimeline(publicId);
 
   const detailQuery = useQuery({
     queryKey: ["admin", "listing-detail", publicId],
@@ -305,6 +316,77 @@ export function RiskInspector({
 
         <Separator />
 
+        {/* Assignment (9C-5) */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+              Assignment
+            </p>
+            {assigneeHandle ? (
+              <Badge variant="outline" className="text-[10px]">
+                @{assigneeHandle}
+              </Badge>
+            ) : (
+              <span className="text-xs text-muted-foreground">Unassigned</span>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {me && assignedToUserId === me.id ? (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={assign.isPending}
+                aria-label="Unassign this listing"
+                onClick={() =>
+                  assign.mutate(
+                    { id: publicId, assigneeId: null },
+                    {
+                      onSuccess: () => toast.success(`${publicId} unassigned`),
+                      onError: (error: unknown) =>
+                        toast.error(error instanceof Error ? error.message : "Unassign failed"),
+                    },
+                  )
+                }
+              >
+                <UserX aria-hidden="true" className="size-4" />
+                Unassign
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={assign.isPending || !me}
+                aria-label="Assign this listing to me"
+                onClick={() =>
+                  me &&
+                  assign.mutate(
+                    { id: publicId, assigneeId: me.id },
+                    {
+                      onSuccess: () => toast.success(`${publicId} assigned to me`),
+                      onError: (error: unknown) =>
+                        toast.error(error instanceof Error ? error.message : "Assign failed"),
+                    },
+                  )
+                }
+              >
+                <UserPlus aria-hidden="true" className="size-4" />
+                Assign to me
+              </Button>
+            )}
+            <Button asChild variant="ghost" size="sm">
+              <Link href={`/listings/${publicId}`} target="_blank">
+                <Copy aria-hidden="true" className="size-4" />
+                Open public listing
+              </Link>
+            </Button>
+          </div>
+        </div>
+
+        {/* Assignment timeline (9C-5) */}
+        <AssignmentTimeline items={timeline.data ?? []} pending={timeline.isPending} />
+
+        <Separator />
+
         {/* Actions */}
         <div className="space-y-2">
           {rejectOpen ? (
@@ -387,12 +469,6 @@ export function RiskInspector({
               )}
             </div>
           )}
-          <Button asChild variant="ghost" size="sm" className="w-full">
-            <Link href={`/listings/${publicId}`} target="_blank">
-              <Copy aria-hidden="true" className="size-4" />
-              Open public listing
-            </Link>
-          </Button>
         </div>
       </CardContent>
     </Card>
@@ -599,5 +675,63 @@ function DuplicateClusterRow({
         </Button>
       ) : null}
     </li>
+  );
+}
+
+/** Moderation-stream assignment audit trail (9C-5). */
+function AssignmentTimeline({
+  items,
+  pending,
+}: Readonly<{
+  items: Array<{
+    id: string;
+    action: string;
+    summary: string;
+    actorLabel: string;
+    createdAt: string;
+  }>;
+  pending: boolean;
+}>) {
+  if (pending) {
+    return <Skeleton className="h-12 w-full" />;
+  }
+  return (
+    <div>
+      <p className="mb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+        Assignment history
+      </p>
+      {items.length === 0 ? (
+        <p className="rounded-lg border border-dashed border-border p-2 text-xs text-muted-foreground">
+          No assignment events yet.
+        </p>
+      ) : (
+        <ol className="space-y-1.5">
+          {items.map((event) => (
+            <li
+              key={event.id}
+              className="flex items-start gap-2 rounded-lg border border-border p-2 text-xs"
+            >
+              {event.action === "moderation.assigned" ? (
+                <UserPlus
+                  aria-hidden="true"
+                  className="mt-0.5 size-3.5 shrink-0 text-emerald-500"
+                />
+              ) : (
+                <UserX
+                  aria-hidden="true"
+                  className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
+                />
+              )}
+              <div className="min-w-0">
+                <p className="truncate">{event.summary}</p>
+                <p className="text-[10px] text-muted-foreground">
+                  {event.actorLabel} · {timeAgo(event.createdAt)}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
   );
 }

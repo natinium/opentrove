@@ -365,6 +365,49 @@ describe("@opentrove/client SDK", () => {
     expect(init?.method).toBe("GET");
   });
 
+  it("posts assignments to the moderation assign path", async () => {
+    const assignResult = {
+      listing: {
+        id: "l_1",
+        publicId: "AD-4821",
+        status: "pending",
+        statusChangedAt: "2026-12-21T15:00:00.000Z",
+        assignedToUserId: "u_9",
+      },
+      assignee: { id: "u_9", handle: "moderator" },
+      action: "assigned",
+    };
+    const fetchMock = fetchOk({ data: assignResult });
+    const client = createOpenTroveClient({ baseUrl: BASE_URL, fetch: fetchMock });
+
+    const result = await client.admin.assignModeration("AD-4821", "u_9");
+    expect(result.action).toBe("assigned");
+    expect(result.assignee?.handle).toBe("moderator");
+
+    const [input, init] = fetchMock.mock.calls[0] ?? [];
+    expect(String(input)).toBe(`${BASE_URL}/api/v1/admin/moderation/AD-4821/assign`);
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({ assigneeId: "u_9" });
+
+    const unassignMock = fetchOk({
+      data: { ...assignResult, assignee: null, action: "unassigned" },
+    });
+    const client2 = createOpenTroveClient({ baseUrl: BASE_URL, fetch: unassignMock });
+    const unassigned = await client2.admin.assignModeration("AD-4821", null);
+    expect(unassigned.action).toBe("unassigned");
+    expect(JSON.parse(String(unassignMock.mock.calls[0]?.[1]?.body))).toEqual({ assigneeId: null });
+  });
+
+  it("sends the assignee facet query for admin.listings", async () => {
+    const fetchMock = fetchOk({ data: { items: [] } });
+    const client = createOpenTroveClient({ baseUrl: BASE_URL, fetch: fetchMock });
+
+    await client.admin.listings({ assignee: "unassigned", page: 2 });
+    const url = new URL(String(fetchMock.mock.calls[0]?.[0]));
+    expect(url.searchParams.get("assignee")).toBe("unassigned");
+    expect(url.searchParams.get("page")).toBe("2");
+  });
+
   it("forwards plugin calls to /api/v1/plugins/{pluginId}{path}", async () => {
     const fetchMock = fetchOk({ data: { packages: [] } });
     const client = createOpenTroveClient({ baseUrl: BASE_URL, fetch: fetchMock });

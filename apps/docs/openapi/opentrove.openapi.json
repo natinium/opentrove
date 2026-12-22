@@ -675,6 +675,15 @@
             "minimum": 0,
             "maximum": 100
           },
+          "assignee": {
+            "default": "all",
+            "type": "string",
+            "enum": [
+              "all",
+              "me",
+              "unassigned"
+            ]
+          },
           "sortBy": {
             "default": "createdAt",
             "type": "string",
@@ -763,6 +772,25 @@
         },
         "required": [
           "action"
+        ]
+      },
+      "ModerationAssignBody": {
+        "type": "object",
+        "properties": {
+          "assigneeId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "assigneeId"
         ]
       },
       "ModerationBatchBody": {
@@ -3294,6 +3322,20 @@
             }
           },
           {
+            "name": "assignee",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "me",
+                "unassigned"
+              ]
+            }
+          },
+          {
             "name": "sortBy",
             "in": "query",
             "required": false,
@@ -3610,6 +3652,98 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ModerationDecisionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient role (admin or moderator required)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/moderation/{id}/assign": {
+      "post": {
+        "summary": "Assign the listing to an admin/moderator (null assigneeId unassigns)",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Listing uuid, public id, or slug"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationAssignBody"
               }
             }
           }

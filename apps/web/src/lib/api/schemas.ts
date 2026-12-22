@@ -224,6 +224,12 @@ export const moderationBatchBodySchema = z.object({
     .max(50),
 });
 
+/** Admin: assign/unassign a listing (`POST /api/v1/admin/moderation/[id]/assign`). */
+export const moderationAssignBodySchema = z.object({
+  /** Target admin/moderator user id; `null` unassigns. */
+  assigneeId: z.string().min(1).nullable(),
+});
+
 /** Admin: ban a user (`POST /api/v1/admin/users/[id]/ban`). */
 export const banUserBodySchema = z.object({
   banReason: z.string().trim().min(3).max(300),
@@ -291,6 +297,8 @@ export const adminListingsQuerySchema = z.object({
   location: z.string().trim().min(1).max(80).optional(),
   minRisk: z.coerce.number().int().min(0).max(100).optional(),
   maxRisk: z.coerce.number().int().min(0).max(100).optional(),
+  /** Assignment facet for the moderation queue (9C-5; `me` = the actor). */
+  assignee: z.enum(["all", "me", "unassigned"]).default("all"),
   sortBy: z.enum(["createdAt", "riskScore", "priceCents", "viewsCount"]).default("createdAt"),
   sortDir: z.enum(["asc", "desc"]).default("desc"),
   page: z.coerce.number().int().min(1).default(1),

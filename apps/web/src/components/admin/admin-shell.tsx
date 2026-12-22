@@ -144,6 +144,15 @@ const NAV_SECTIONS: Array<{ label: string; items: NavItem[] }> = [
 ];
 
 /** Breadcrumb title for the active module (matches sidebar labels). */
+
+/** Humanized SLA seconds for the measured pill ("45s", "3m", "1h 12m"). */
+function formatSlaSeconds(seconds: number): string {
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m`;
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}
+
 function activeTitle(pathname: string): string {
   for (const section of NAV_SECTIONS) {
     for (const item of section.items) {
@@ -331,12 +340,26 @@ export function AdminShell({
               </BreadcrumbList>
             </Breadcrumb>
 
-            <Badge
-              variant="outline"
-              className="hidden border-emerald-500/40 bg-emerald-500/10 text-emerald-600 md:inline-flex dark:text-emerald-400"
-            >
-              SLA 99.98%
-            </Badge>
+            {/* 9C-5: measured SLA pill (median decision time + queue depth)
+                from the overview payload — never a vanity number. */}
+            {overview ? (
+              <Badge
+                variant="outline"
+                data-testid="sla-pill"
+                className={cn(
+                  "hidden md:inline-flex",
+                  (overview.moderationSla.pendingOver24h ?? 0) > 0
+                    ? "border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                    : "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+                )}
+              >
+                {overview.moderationSla.medianDecisionSeconds !== null
+                  ? `Median decision ${formatSlaSeconds(overview.moderationSla.medianDecisionSeconds)}`
+                  : "No decisions yet"}
+                {" \u00b7 "}
+                queue {overview.moderationSla.depth}
+              </Badge>
+            ) : null}
 
             <div className="ml-auto flex items-center gap-1.5">
               {/* ⌘K palette trigger (replaces the v1 quick-jump form) */}
