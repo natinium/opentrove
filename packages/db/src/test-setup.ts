@@ -9,9 +9,8 @@
  * Neon pooler's PgBouncer transaction mode.
  */
 import { dirname, join } from "node:path";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
 import type { OpenTroveDatabase } from "./client";
-import { getDb, getDbPool } from "./client";
+import { getDb, getDbPool, runMigrations } from "./client";
 import { seedOpenTrove } from "./seed";
 
 const SETUP_LOCK_KEY = 918273645;
@@ -38,7 +37,7 @@ async function trySetupWithLock(client: {
           import.meta.dirname ? dirname(import.meta.dirname) : ".",
           "drizzle",
         );
-        await migrate(getDb(), { migrationsFolder });
+        await runMigrations(getDb(), migrationsFolder);
         await seedOpenTrove(getDb());
         // Commit releases the transaction-scoped advisory lock.
         await client.query("commit");
@@ -57,19 +56,32 @@ async function trySetupWithLock(client: {
     import.meta.dirname ? dirname(import.meta.dirname) : ".",
     "drizzle",
   );
-  await migrate(getDb(), { migrationsFolder });
+  await runMigrations(getDb(), migrationsFolder);
   await seedOpenTrove(getDb());
   return false;
 }
 
 async function runSetup(): Promise<void> {
-  const pool = getDbPool();
-  const client = await pool.connect();
-  try {
-    await trySetupWithLock(client);
-  } finally {
-    client.release();
+  // Setup is idempotent (migrations + seed converge) and advisory-locked, so
+  // retrying the whole flow is safe. Restricted networks (flaky 5432 / burst
+  // WebSocket handshakes) make the first attempt transiently fail sometimes.
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const pool = getDbPool();
+      const client = await pool.connect();
+      try {
+        await trySetupWithLock(client);
+      } finally {
+        client.release();
+      }
+      return;
+    } catch (error) {
+      lastError = error;
+      await sleep(1_200 * (attempt + 1));
+    }
   }
+  throw lastError;
 }
 
 /**

@@ -14,5 +14,10 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    // Live Neon `dev` suites (api v1, auth, MCP) run migrations + seeds in
+    // beforeAll hooks over WebSocket-backed pooled Postgres; the 10s default
+    // hook timeout is too tight behind a cold Neon compute.
+    hookTimeout: 90_000,
+    testTimeout: 60_000,
   },
 });

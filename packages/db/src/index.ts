@@ -16,6 +16,7 @@ export {
   getDb,
   getDbPool,
   type OpenTroveDatabase,
+  runMigrations,
 } from "./client";
 
 export * from "./schema/index";
