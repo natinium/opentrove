@@ -63,17 +63,17 @@ describe("launch-stats drift guard vs BENCHMARKS.md", () => {
     expect(LAUNCH_STATS.measuredOn).toBe("2026-12-19");
   });
 
-  it("quotes the live artifact counts: 39 OpenAPI paths, 25 MCP tools, 5 resources", () => {
-    expect(markdown).toContain("**39 paths**");
+  it("quotes the live artifact counts: 43 OpenAPI paths, 25 MCP tools, 5 resources", () => {
+    expect(markdown).toContain("**43 paths**");
     expect(markdown).toContain("**25 tools**");
-    expect(LAUNCH_STATS.openApiPaths).toBe(39);
+    expect(LAUNCH_STATS.openApiPaths).toBe(43);
     expect(LAUNCH_STATS.mcpTools).toBe(25);
     expect(LAUNCH_STATS.mcpResources).toBe(5);
   });
 
   it("keeps the test counts in sync with the BENCHMARKS.md build-output row", () => {
     const row = markdown.match(
-      /\|\s*Automated tests\s*\|\s*(\d+) Vitest suites \+ (\d+) Playwright E2E journeys\s*\|/,
+      /\|\s*Automated tests\s*\|\s*(\d+) Vitest cases \(44 files\) \+ (\d+) Playwright E2E journeys\s*\|/,
     );
     expect(row, "BENCHMARKS.md §5 must publish the test counts").toBeTruthy();
     const [, vitest, e2e] = row as unknown as [string, string, string];

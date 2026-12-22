@@ -25,12 +25,12 @@ export const LAUNCH_STATS = {
   storefrontP50Ms: 12,
   /** Storefront CLS: no shifts observed across all samples (BENCHMARKS §4). */
   storefrontCls: 0,
-  /** Vitest unit + integration tests (BENCHMARKS §5, refreshed 2026-12-21). */
-  vitestTests: 234,
-  /** Playwright E2E journeys (BENCHMARKS §5, refreshed 2026-12-21). */
-  e2eTests: 33,
+  /** Vitest unit + integration tests (BENCHMARKS §5, refreshed 2026-12-22). */
+  vitestTests: 275,
+  /** Playwright E2E journeys (BENCHMARKS §5, refreshed 2026-12-22). */
+  e2eTests: 39,
   /** OpenAPI 3.1 paths exposed by the REST API (BENCHMARKS §3 artifacts). */
-  openApiPaths: 39,
+  openApiPaths: 43,
   /** MCP tools (12 user + 11 admin + 2 plugin) (BENCHMARKS §3 artifacts). */
   mcpTools: 25,
   /** MCP resources (`opentrove://` URIs). */
